@@ -1,0 +1,19 @@
+# ETL framework runtime + dev dependencies
+# Python 3.11+
+
+# --- Core ---
+pydantic>=2.6,<3
+pydantic-settings>=2.2,<3
+
+# --- Dev DB (PostgreSQL via psycopg2) ---
+psycopg2-binary>=2.9.9,<3
+
+# --- Prod DB target (MSSQL 2014/2019) — enable during Phase 5 migration ---
+# pyodbc>=5.1,<6        # MSSQL driver; pair with ODBC Driver 17/18 for SQL Server
+
+# --- Testing ---
+pytest>=8.0,<9
+pytest-cov>=5.0,<6
+# Optional integration testing against a real PostgreSQL (guarded by env):
+# pytest-postgresql>=6.0,<7
+# testcontainers[postgres]>=4.0,<5

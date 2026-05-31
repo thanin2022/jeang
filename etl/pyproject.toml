@@ -1,0 +1,26 @@
+[project]
+name = "cashflow-etl"
+version = "0.1.0"
+description = "Cashflow Platform ETL framework (SAP -> raw_* staging)"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Coverage is driven here so the documented `pytest` command just works and
+# coverage is measured exactly once (avoids double-counting vs a CLI --cov).
+addopts = "-ra --cov=etl --cov-report=term-missing"
+python_files = ["test_*.py"]
+pythonpath = [".."]
+
+[tool.coverage.run]
+omit = ["*/tests/*"]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+]
+# Framework coverage target per CLAUDE.md.
+fail_under = 80
+show_missing = true
