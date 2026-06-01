@@ -1,0 +1,175 @@
+# Prompt 4 of 5: MRP & Operations + FX & Trade
+
+## Prerequisites
+- Prompt 1, 2, 3 เสร็จ
+
+## ภาพรวม
+7 หน้า:
+- /mrp/run-results, /mrp/materials, /mrp/stock, /mrp/procurement
+- /fx/exposure, /fx/trend, /fx/schedule
+
+## Page 4.1: MRP Run Results
+
+### Header
+MRP Run: 2026-05-26 02:00 (auto-scheduled)  [Re-run] [Download Report]
+Coverage: May 2026 - Aug 2026
+Materials: 245 items | Planned POs: 138 | Capacity issues: 3
+
+### Main Table (4-month rolling)
+Columns: Material | Description | May | Jun | Jul | Aug | Status | Action
+
+Sample (ใช้ material codes จริง):
+- 7009KWP886-29 Steel sheet | 220K | 195K | 240K | 210K | ⚠Low | [Order]
+- 7009KWP886-20 Steel sheet | — | 1.4M | — | — | ✅OK | [View]
+- 7009KWP886-18 Box A3 | 332K | 405K | 280K | 350K | ✅OK | [View]
+- 7004KWP945-2 Copper wire | 97K | 120K | 110K | 95K | ✅OK | [View]
+- 7004KWP886-31 Aluminum coil | 634K | 580K | 620K | 590K | ⚠Low | [Order]
+
+### Cell Click → MRP Element Detail Modal
+Material: 7009KWP886-29 (Steel sheet for WJ)
+Plant: 1000, Plan: May 2026
+
+Requirements:
+  Production Order PR-2026-05-0123 (WJ): -50,000 KG @ May 15
+  Safety Stock min: -10,000 KG
+  Total: -60,000 KG
+
+Receipts:
+  Current Stock: +25,000 KG
+  Open PO 4500001234 (May 8): +20,000 KG
+  Planned Order PL-2026-05-0045: +15,000 KG (need convert to PR)
+  Total: +60,000 KG
+
+Net Position: 0 KG ✅ Balanced
+
+Suggested PO Release: 2026-04-25
+Vendor: บริษัท บางไทร อุตสาหกรรม จำกัด (210947)
+Lead Time: 30 days
+Expected GR: 2026-05-25
+
+## Page 4.2: Material Requirements
+
+### Layout: Treemap หรือ Sunburst
+- Top: Material category (Steel / Copper / Aluminum / Bearings / Motor parts / PCB / Packaging)
+- Drill: Material code
+- Click: demand timeline + sources (which production orders)
+
+### Side Panel
+- Material info: code, description, category, UoM, standard cost
+- Suppliers: primary + backup
+- Lead time, MOQ, safety stock
+- Current stock + max/min
+
+## Page 4.3: Stock Status
+
+### Left: Stock Health
+Total SKUs: 245 | Stock Value: ฿245.6M
+- 🟢 Normal: 180 SKUs
+- 🟡 Low (below min): 42 SKUs
+- 🔴 Critical (out): 8 SKUs
+- 🔵 Excess (above max): 15 SKUs
+
+### Right: Critical Stock Table
+SKU below min/out — รายการพร้อม:
+- Days of cover
+- Next expected GR
+- Action: [Expedite] [Order] [Substitute]
+
+### Stock-out Risk Forecast
+Bar chart 4 weeks ahead — projected stock vs min
+
+## Page 4.4: Procurement Plan
+
+### Table
+Planned PO | Material | Vendor | Qty | Value | Release Date
+
+Sample:
+- PL-001 | 7009KWP886-29 | บางไทร อุตสาหกรรม | 60K KG | ฿1.8M | 2026-04-25
+- PL-002 | 7004KWP886-21 | กล่องสยาม | 50K | ฿830K | 2026-04-28
+- PL-003 | 7004KWP886-10 | บางไทร | 45K | ฿80K | 2026-05-02
+
+Total: 138 POs · ฿245M
+Local: 95 POs (฿180M) · Import: 43 POs (฿65M / $2.02M USD)
+
+### Filter
+By vendor / material category / release date / status (overdue/upcoming)
+
+### Actions
+- Convert to PO (mock)
+- Export to procurement team
+- Flag for review
+
+## Page 4.5: FX Exposure Dashboard
+
+### Hero
+Net FX Exposure 2026 (rolling 12-month)
+
+USD: Long $42.5M — Hedged $25.5M
+     Net unhedged: $17.0M (40%) ⚠
+
+EUR: Long €8.2M — Hedged €5.5M
+     Net unhedged: €2.7M (33%) ⚠
+
+CNY: Short ¥45M — Hedged ¥20M
+     Net unhedged: ¥25M (56%) 🔴
+
+### Breakdown by Source
+USD Long $42.5M:
+  + Export Sales: +$42.5M
+    - AW family: $24.5M
+    - WJ: $8.2M
+    - KA, CDU, others: $9.8M
+
+USD Short (Hedged $25.5M):
+  - Forward contracts: -$15.0M
+  - Natural hedge (imports): -$10.5M (NSK, Furukawa)
+
+Net Unhedged: $17.0M
+At current FX 32.50: ฿552.5M
+If FX -5% (31.0): ฿527.0M → Loss ฿25.5M
+If FX +5% (34.1): ฿579.7M → Gain ฿27.2M
+
+### Sensitivity Analysis
+Slider + chart แสดง P&L impact ที่ FX rates ต่างๆ
+
+## Page 4.6: FX Rate Trend
+
+### Layout
+- Time-series chart: USD/THB, EUR/THB, CNY/THB (12 months)
+- Use mockFXRates from Prompt 1
+- Overlay: forecast vs actual
+- Reference rate: 32.15 USD, 37.51 EUR
+
+### Below
+- Table: monthly rates + % change
+- Forecast bias indicator
+
+## Page 4.7: Export/Import Schedule
+
+### Calendar view monthly
+Show:
+- 📦 Export shipments
+- 📥 Import receipts
+- 💰 Payments due
+
+### Click event → modal:
+- Bill of Lading
+- Incoterm (Exwork/FOB/CIF)
+- Shipping cost calc (from mockShippingConditions)
+- Payment milestone
+- Customs status
+
+## Acceptance Criteria
+- [ ] MRP ใช้ material codes จริง
+- [ ] Material requirements drill-down
+- [ ] Stock status 4 categories
+- [ ] Procurement plan filters
+- [ ] FX Exposure: USD/EUR/CNY
+- [ ] Sensitivity slider ทำงาน
+- [ ] Calendar event click ดูรายละเอียด
+- [ ] Numbers สอดคล้องกับ Prompt 1
+
+## Do NOT
+- ❌ สร้าง Vendor/Material Master editor
+- ❌ แก้ FX rates manually
+- ❌ Data ที่ไม่ derive จาก mock store

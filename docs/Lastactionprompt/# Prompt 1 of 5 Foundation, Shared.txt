@@ -1,0 +1,201 @@
+# Prompt 1 of 5: Foundation, Shared Mock Data & Contract Master
+
+## Context
+สร้าง mockup สำหรับบริษัท "ABC Compressor Manufacturing Co., Ltd."
+- ผู้ผลิตคอมเพรสเซอร์แอร์ + ตู้เย็น
+- ส่งออก USA/EU/East Asia (USD, EUR) + Domestic (THB)
+- Plant 1000 Rayong, Company Code 1000
+- ข้อมูลครอบคลุม Jan 2026 - Dec 2026 (Actual Jan-Apr, Forecast May-Dec)
+- Audience: CFO/MD presentation
+- ทุก data เป็น in-memory mock (ยังไม่ต่อ database)
+
+## ⚠️ Critical Rules
+- ❌ ห้ามแก้ /dashboard/cashflow, /dashboard/cashflow-gl, /dashboard/cashflow-actual
+- ❌ ห้ามสร้าง Master Data Browser (BOM, Routing, Material, Vendor, Customer มาจาก SAP)
+- ✅ ทำ Contract Master ได้ (อยู่นอก SAP)
+- ✅ Mock data schema ต้องสอดคล้องกับ SAP table structure
+
+## Tasks
+
+### Task 1.1: เพิ่ม Menu Structure ใหม่
+ใน sidebar / top navigation เพิ่ม menu groups (เก็บของเดิมไว้):
+
+🏠 Executive Dashboard         → /dashboard/executive
+📊 Planning                    → /planning/*
+   ├─ Sales Forecast           → /planning/sales-forecast
+   ├─ Plancost                 → /planning/plancost
+   └─ Capacity Planning        → /planning/capacity
+🏭 MRP & Operations            → /mrp/*
+   ├─ MRP Run Results          → /mrp/run-results
+   ├─ Material Requirements    → /mrp/materials
+   ├─ Stock Status             → /mrp/stock
+   └─ Procurement Plan         → /mrp/procurement
+💰 Cashflow                    → /dashboard/cashflow*  (existing, no change)
+💱 FX & Trade                  → /fx/*
+   ├─ FX Exposure              → /fx/exposure
+   ├─ FX Rate Trend            → /fx/trend
+   └─ Export/Import Schedule   → /fx/schedule
+📈 Variance Analysis           → /variance/*
+   ├─ Sales Variance           → /variance/sales
+   ├─ Production Variance      → /variance/production
+   ├─ Cost Variance            → /variance/cost
+   └─ Cashflow Variance        → /variance/cashflow
+⚙️ Configure                   → /configure/*
+   └─ Contract Master          → /configure/contracts
+
+### Task 1.2: สร้าง Shared Mock Data Store (Zustand/Context)
+
+**mockCompany.js**
+```javascript
+export const company = {
+  companyCode: "1000",
+  name: "ABC Compressor Manufacturing Co., Ltd.",
+  nameLocal: "บริษัท เอบีซี คอมเพรสเซอร์ แมนูแฟคเจอริ่ง จำกัด",
+  plant: "1000",
+  plantLocation: "Rayong, Eastern Seaboard",
+  industry: "Compressor Manufacturing (AC & Refrigeration)",
+  fiscalYear: 2026,
+  baseCurrency: "THB",
+  transactionCurrencies: ["THB", "USD", "EUR", "CNY"],
+  maxCapacityUnitsPerMonth: 70000,
+  headcounts: { DL: 320, IDL: 85, Admin: 35, Sales: 18, Management: 12 }
+};
+```
+
+**mockProducts.js** — ใช้ชื่อรุ่นจริง
+```javascript
+export const products = [
+  { family: "WJ", description: "Refrigeration Compressor", market: "Domestic + Export EA/US/EU",
+    forecast2026Qty: 5384, forecast2026Value: 24883366.84,
+    sampleMatCodes: ["1SWJ84S-A1-P1", "1SWJ84Y-A1-P1", "1SWJ81H-A1-P1", "1SWJ81V-A0-P1"] },
+  { family: "AW", description: "AC Compressor", market: "Domestic + Export",
+    forecast2026Qty: 560755, forecast2026Value: 2424814018.48 },
+  { family: "KA", forecast2026Qty: 756, forecast2026Value: 9619187.12, market: "Export only" },
+  { family: "CDU KKC", forecast2026Qty: 6001, forecast2026Value: 78619895.64, market: "Export" },
+  { family: "CDU KPC", forecast2026Qty: 3040, forecast2026Value: 19996176, market: "Domestic + Export" },
+  { family: "CB", forecast2026Qty: 52790, forecast2026Value: 93828282.09 },
+  { family: "CQ", forecast2026Qty: 60000, forecast2026Value: 48239511 },
+  { family: "CKV", forecast2026Qty: 5700, forecast2026Value: 9443821.5 },
+  { family: "AE/AEL", forecast2026Qty: 66056, forecast2026Value: 146223460.49 },
+  { family: "BA", forecast2026Qty: 15208, forecast2026Value: 35013673.89 },
+  { family: "CA", forecast2026Qty: 9304, forecast2026Value: 30937401.36 },
+  { family: "Bristol J/B/A", forecast2026Qty: 38475, market: "Export Trading" },
+  { family: "MTO & Parts", forecast2026Qty: 13607016 }
+];
+```
+
+**mockCustomers.js** — ใช้ customer codes จริง
+```javascript
+export const customers = [
+  { code: "110074", name: "ลูกค้าในประเทศ A", channel: "Domestic", country: "TH", paymentTerm: "Z000", currency: "THB" },
+  { code: "110075", name: "ลูกค้าในประเทศ B", channel: "Domestic", country: "TH", paymentTerm: "V060", currency: "THB" },
+  { code: "130013", name: "KE", channel: "Domestic", country: "TH", paymentTerm: "Z000", currency: "THB" },
+  { code: "120036", name: "HONGKONG SOARING INDUSTRIA CO., LTD.", channel: "Export", country: "HK", paymentTerm: "Z000", currency: "USD" },
+  { code: "0000001100", name: "Subsidiary 1100", channel: "Internal", country: "TH", currency: "THB" },
+  { code: "0000002100", name: "Subsidiary 2100", channel: "Internal", country: "TH", currency: "THB" }
+  // เพิ่ม 20-30 customers
+];
+```
+
+**mockVendors.js**
+```javascript
+export const vendors = [
+  { code: "210947", name: "บริษัท บางไทร อุตสาหกรรม จำกัด", country: "TH", paymentTerm: "Z000", category: "Steel/Body" },
+  { code: "210697", name: "บริษัท กล่องสยาม บรรจุภัณฑ์ จำกัด", country: "TH", paymentTerm: "Z000", category: "Packaging" },
+  { code: "300001", name: "NSK Bearings Japan", country: "JP", paymentTerm: "Z030", category: "Bearings", currency: "USD" },
+  { code: "300002", name: "Shenzhen PCB Industries", country: "CN", paymentTerm: "Z045", category: "PCB", currency: "CNY" },
+  { code: "300003", name: "Furukawa Copper Wire", country: "JP", paymentTerm: "Z030", category: "Copper", currency: "USD" },
+  { code: "150109", name: "Electric Provider", country: "TH", category: "Utility", contractBased: true }
+  // รวม 15-25 vendors
+];
+```
+
+**mockGLAccounts.js**
+```javascript
+export const glAccounts = [
+  { code: "2121100", short: "APT 3RD LOCAL", desc: "เจ้าหนี้การค้าในประเทศกิจการอื่น", cfGroup: "CFO-DM1", cfGroupText: "Direct Material - Local" },
+  { code: "2121200", short: "APT 3RD IMPORT", desc: "เจ้าหนี้การค้าต่างประเทศกิจการอื่น", cfGroup: "CFO-DM2", cfGroupText: "Direct Material - Import" },
+  { code: "2122100", short: "APT SUBS LOCAL", desc: "เจ้าหนี้การค้าในประเทศบริษัทย่อย", cfGroup: "CFO-DM1" },
+  { code: "2123300", short: "APT RECO LOCAL", desc: "เจ้าหนี้การค้าในประเทศกิจการที่เกี่ยวข้องอื่น", cfGroup: "CFO-DM1" },
+  { code: "2111300", short: "TRUST RECEIPTS", desc: "เงินกู้ระยะสั้น", cfGroup: "CFF-IO1", interestRate: 0.0425 },
+  { code: "5110201", desc: "Direct Labor Cost", cfGroup: "CFO-LB", activityType: "DLRATE", costCenter: "10061112" },
+  { code: "5210101", desc: "Indirect Labor", cfGroup: "CFO-OH", costCenter: "10040301" },
+  { code: "6210101", desc: "G&A Salary", cfGroup: "CFO-GA", costCenter: "10000000" },
+  { code: "6110101", desc: "Sales Salary", cfGroup: "CFO-GS", costCenter: "10031000" },
+  { code: "7100110", desc: "Contract Income", cfGroup: "CFO-OI" }
+];
+```
+
+**mockFXRates.js**
+```javascript
+export const fxRates = {
+  baseRate: "Oct 2025",
+  baseUSD: 32.15, baseEUR: 37.51,
+  USD_THB: {
+    "2026-01": 32.10, "2026-02": 32.15, "2026-03": 32.30, "2026-04": 32.45,
+    "2026-05": 32.50, "2026-06": 32.60, "2026-07": 32.55, "2026-08": 32.40,
+    "2026-09": 32.30, "2026-10": 32.20, "2026-11": 32.15, "2026-12": 32.10
+  },
+  EUR_THB: { /* 12 months */ },
+  CNY_THB: { /* 12 months */ }
+};
+```
+
+**mockShippingConditions.js**
+```javascript
+export const shippingConditions = {
+  ASIA: { SEA: { Exwork: 0.1865, FOB: 0.1565, CIF: 0.0865 }, AIR: { Exwork: 0.2365, FOB: 0.2065, CIF: 0.0865 } },
+  EU:   { SEA: { Exwork: 0.2065, FOB: 0.1765, CIF: 0.0865 }, AIR: { Exwork: 0.2565, FOB: 0.2265, CIF: 0.0865 } },
+  USA:  { SEA: { Exwork: 0.2065, FOB: 0.1765, CIF: 0.0865 }, AIR: { Exwork: 0.2565, FOB: 0.2265, CIF: 0.0865 } }
+};
+```
+
+### Task 1.3: Contract Master Page (/configure/contracts)
+
+UI:
+- Table: Contract No, Type, Partner, Start, End, Monthly Amount, Currency, Schedule
+- Filter: Type (Income/Expense), Status, Currency, Partner
+- ปุ่ม "+ New Contract" → modal form
+- Action: Edit / Deactivate (ห้ามลบ — keep audit trail)
+
+Sample Contracts:
+```javascript
+[
+  {
+    contractNo: "KKC150109", reference: "ค่าไฟฟ้าตู้ ATM",
+    partnerCode: "150109", partnerName: "Electric Provider",
+    type: "EXPENSE", glAccount: "7100110",
+    startDate: "2023-02-01", endDate: null,
+    paymentTerm: "Z000", paymentSchedule: "MONTHLY", paymentDayOfMonth: 25,
+    monthlyAmount: 1605, currency: "THB", status: "ACTIVE"
+  }
+  // เพิ่ม 8-10 contracts: Trust Receipts loan (ธนาคารกรุงเทพ 4.25%),
+  // Building rental, Equipment lease, Insurance, Long-term supply, Service IT
+]
+```
+
+### Task 1.4: User & Role Management
+
+```javascript
+export const currentUser = {
+  username: "somchai.k",
+  fullName: "สมชาย กิจสาคร",
+  role: "FM",  // FM | Treasury | CFO | MD | Auditor
+  permissions: ["VIEW_ALL", "EDIT_FORECAST", "MANUAL_SHIFT", "EDIT_CONTRACT"]
+};
+```
+Top bar มี role switcher: FM / Treasury / CFO / MD / Auditor
+
+## Acceptance Criteria
+- [ ] Menu structure ครบ
+- [ ] Mock store ใช้ Zustand หรือ React Context (ไม่ใช่ localStorage)
+- [ ] Mock data มีอย่างน้อย 80% ของ records ที่ระบุ
+- [ ] Contract Master ใช้งานได้: Create/Read/Update/Deactivate
+- [ ] Role switcher ทำงาน
+- [ ] หน้าที่ยังไม่ทำ → placeholder "Coming in Prompt X"
+- [ ] หน้า Cashflow เดิมไม่ถูก break
+
+## Do NOT
+- ❌ สร้าง Master pages อื่นนอกจาก Contract
+- ❌ ใช้ localStorage/sessionStorage
+- ❌ แก้ /dashboard/cashflow*

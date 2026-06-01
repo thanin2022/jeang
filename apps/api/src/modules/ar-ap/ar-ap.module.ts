@@ -1,0 +1,9 @@
+import { Module } from '@nestjs/common';
+import { ArApController } from './ar-ap.controller';
+import { ArApService } from './ar-ap.service';
+
+@Module({
+  controllers: [ArApController],
+  providers: [ArApService],
+})
+export class ArApModule {}

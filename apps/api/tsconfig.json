@@ -1,0 +1,11 @@
+{
+  "extends": "../../packages/config/src/tsconfig/nestjs.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@cashflow/database": ["../../packages/database/src/index.ts"],
+      "@cashflow/shared-types": ["../../packages/shared-types/src/index.ts"]
+    }
+  },
+  "include": ["src/**/*", "test/**/*"]
+}

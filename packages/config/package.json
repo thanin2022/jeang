@@ -1,0 +1,14 @@
+{
+  "name": "@cashflow/config",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./eslint": "./src/eslint.cjs",
+    "./prettier": "./src/prettier.cjs",
+    "./tsconfig/base": "./src/tsconfig/base.json",
+    "./tsconfig/nextjs": "./src/tsconfig/nextjs.json",
+    "./tsconfig/nestjs": "./src/tsconfig/nestjs.json"
+  }
+}

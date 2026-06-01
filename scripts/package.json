@@ -1,0 +1,25 @@
+{
+  "name": "cashflow-scripts",
+  "version": "1.0.0",
+  "private": true,
+  "description": "สคริปต์สร้างข้อมูลตัวอย่างสำหรับ Cashflow Intelligence Platform",
+  "scripts": {
+    "seed": "tsx seed.ts",
+    "seed:reset": "tsx seed.ts --reset",
+    "seed:gl-groups": "tsx seed-gl-groups.ts",
+    "seed:step8": "tsx seed-step8.ts",
+    "verify-prisma": "tsx verify-prisma.ts"
+  },
+  "dependencies": {
+    "@cashflow/database": "workspace:*",
+    "pg": "^8.11.0",
+    "@faker-js/faker": "^8.4.0",
+    "dotenv": "^16.4.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.7.0",
+    "typescript": "^5.4.0",
+    "@types/pg": "^8.11.0",
+    "@types/node": "^20.11.0"
+  }
+}

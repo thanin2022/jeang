@@ -1,0 +1,30 @@
+{
+  "name": "cashflow-platform",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=9.0.0"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter './apps/*' dev",
+    "build": "pnpm --filter './packages/*' build && pnpm --filter './apps/*' build",
+    "lint": "pnpm --recursive lint",
+    "typecheck": "pnpm --recursive typecheck",
+    "test": "pnpm --recursive test",
+    "test:e2e:api": "pnpm --filter @cashflow/api test:e2e",
+    "db:generate": "pnpm --filter @cashflow/database db:generate",
+    "db:push": "pnpm --filter @cashflow/database db:push",
+    "db:migrate": "pnpm --filter @cashflow/database db:migrate",
+    "seed": "pnpm --filter cashflow-scripts run seed",
+    "seed:gl-groups": "pnpm --filter cashflow-scripts run seed:gl-groups",
+    "seed:step8": "pnpm --filter cashflow-scripts run seed:step8",
+    "verify:db": "pnpm --filter cashflow-scripts verify-prisma",
+    "clean": "pnpm --recursive exec rm -rf dist .next node_modules/.cache"
+  },
+  "devDependencies": {
+    "prettier": "3.2.5",
+    "eslint": "8.57.0",
+    "typescript": "5.4.5"
+  }
+}

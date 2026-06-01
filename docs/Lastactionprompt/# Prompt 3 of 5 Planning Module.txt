@@ -1,0 +1,121 @@
+# Prompt 3 of 5: Planning Module
+
+## Prerequisites
+- Prompt 1 เสร็จ
+- Prompt 2 แนะนำให้เสร็จก่อน
+
+## ภาพรวม
+Planning = ต้นน้ำ — ทุกอย่างเริ่มจาก Sales Forecast
+3 หน้า: /planning/sales-forecast, /planning/plancost, /planning/capacity
+
+## Page 3.1: Sales Forecast
+
+### Layout
+Summary cards: Total Qty 14.5M units | Total Value ฿3.24B
+Domestic ฿0.66B (20%) | Export ฿2.58B (80%)
+
+View toggle: [Matrix] [Chart] [By Customer] [By Material]
+
+Matrix view (default) — 3-level drill-down:
+- Level 1: Product family
+- Level 2: Material code
+- Level 3: Customer
+
+Columns: Product | Mat.Code | Customer | Jan...Dec | Total
+
+### Features
+- Toggle Qty/Value
+- Filter: family, channel (Domestic/Export), country
+- Cell highlights: ต่ำกว่าเฉลี่ย = ส้มอ่อน, สูงกว่า peak = เขียวอ่อน
+- Click cell → side panel: customer breakdown, % growth vs LY, vs plan
+
+### Data จริง
+- Families: WJ, AW, KA, CDU KKC, CDU KPC, CB, CQ, CKV, AE/AEL, BA, CA, Bristol, MTO
+- Sample Mat codes: 1SWJ84S-A1-P1, 1SWJ84Y-A1-P1, 1SWJ81H-A1-P1
+- 2026: WJ=5,384 units, AW=560,755, รวม ~14.5M units, ~฿3.24B
+
+### Actions
+- Upload Forecast (mock modal)
+- Export to Excel
+- Sync from SAP SOP (mock)
+
+## Page 3.2: Plancost
+
+### Concept
+Sales Forecast × BOM + DL + OH = Plan Cost
+
+### Tabs
+**Tab 1: P&L Summary** (12 months)
+Rows: Revenue / Direct Material / Direct Labor / Overhead / Gross Margin / SG&A / EBITDA / Net Profit
+Cols: Jan-Dec 2026 + Total + % of Revenue
+
+**Tab 2: Direct Material Cost** — by family × month
+**Tab 3: Direct Labor** — DL hours × rate (DLRATE), cost center 10061112
+**Tab 4: Overhead** — IDL + Energy + Depreciation + Other
+**Tab 5: SG&A** — Sales (10031000) + G&A (10000000)
+
+### Cell Click → modal calculation:
+Direct Material for AW, March 2026:
+  Sales Qty (AW): 45,825 units
+  × Avg BOM Cost: ฿1,850/unit
+  = ฿84,776,250
+  
+  Breakdown:
+  - Steel sheet: ฿32.5M (38%)
+  - Copper wire: ฿28.4M (33%)
+  - Motor parts: ฿15.2M (18%)
+  - Bearings: ฿5.8M (7%)
+  - Other: ฿2.9M (4%)
+
+### Variance Indicator
+ถ้ามี Actual (Jan-Apr):
+- ±2%: เขียว
+- ±2-5%: เหลือง
+- >5%: แดง
+
+## Page 3.3: Capacity Planning
+
+### Header
+Plant 1000 — Rayong
+Max Capacity: 70,000 units/month
+Headcounts: DL 320 | IDL 85 | Total 470
+
+### Main Chart
+Stacked area: Capacity Utilization 12 months
+- Domestic (lower) + Export (upper)
+- Show: Avg Utilization, Peak month, Low month
+
+### 2-column below:
+**Left: By Production Line**
+- Line 1 (WJ/CDU): 85%
+- Line 2 (AW): 92% ⚠ bottleneck
+- Line 3 (CQ/CKV): 68%
+- Line 4 (Other): 72%
+
+**Right: Manpower Plan**
+- DL Required: 320 → 340 (Q3 peak)
+- Hire needed: +20 in May
+- Training cost: ฿800K
+
+### Warning Panel
+⚠ Line 2 (AW) hitting 92% in Mar-Apr — bottleneck risk
+⚠ Q3 peak needs +20 DL — must hire by April
+
+### Drill-down
+- Click line → daily output, operators, hours
+- Click month → modal: shift schedule, OT plan, maintenance
+
+## Acceptance Criteria
+- [ ] Sales Forecast 12 เดือนครบ ใช้ชื่อรุ่นจริง
+- [ ] 3-level drill: Family → Mat Code → Customer
+- [ ] Plancost 5 tabs ครบ
+- [ ] Plancost modal breakdown
+- [ ] Capacity chart 12 months
+- [ ] Warnings derive จากข้อมูล (ไม่ hardcode)
+- [ ] Filter, export, refresh toolbar
+- [ ] Numbers อิงจาก mockProducts
+
+## Do NOT
+- ❌ สร้าง BOM/Routing editor
+- ❌ ตัวเลขสุ่ม
+- ❌ Input field สำหรับแก้ master (ยกเว้น Contract)

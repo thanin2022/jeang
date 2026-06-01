@@ -1,0 +1,104 @@
+# Prompt 2 of 5: Executive Dashboard for CFO/MD
+
+## Prerequisites
+ต้องทำ Prompt 1 เสร็จก่อน
+
+## เป้าหมาย
+หน้าแรกที่ CFO/MD เห็นเมื่อเข้าระบบ — strategic view
+Route: /dashboard/executive
+
+## Context: Audience CFO/MD
+- เน้นภาพใหญ่ ไม่ลงรายละเอียด
+- ตัวเลขเป็น M หรือ B
+- กราฟต้องอ่านได้ใน 5 วินาที
+- ทุก KPI ต้องมี trend
+- คลิก KPI → drill-down
+
+## Layout
+
+### Section 1: Hero KPI Row (6 cards)
+- Cash on Hand: ฿7.48B (↑฿250M vs last month)
+- Sales YTD: ฿1.21B (vs Plan 98.5%)
+- Forecast Accuracy: 92.3% (Good)
+- Backlog SO: ฿2.34B (↑12% MoM)
+- Working Capital: ฿3.45B (↓฿120M, improving)
+- FX Exposure: $42.5M USD (Hedged 60%, Caution)
+
+### Section 2: Cashflow Waterfall (full width)
+- 12 เดือน 2026
+- เขียว=inflow, แดง=outflow, น้ำเงิน=net
+- Line overlay = closing balance
+- แยก Actual (Jan-Apr) vs Forecast (May-Dec) ด้วย dashed border
+- Hover: breakdown tooltip
+
+### Section 3: 2-column
+**Left: Sales Performance**
+- Bar chart Domestic vs Export by month
+- Click → /variance/sales
+
+**Right: Production & Capacity**
+- Gauge: Capacity utilization
+- Stacked bar: Plan vs Actual by family
+- Click → /planning/capacity
+
+### Section 4: Risk & Alert Panel
+🔴 Critical (2):
+  • Cash runway only 4.2 months (target ≥6)
+  • USD exposure $12.5M unhedged (Aug shipments)
+🟡 Warning (3):
+  • RM WJ Steel stockout risk in 3 weeks
+  • 5 contracts expiring Q4
+  • Production Variance -8.5% in March
+🟢 On track (15 items hidden) [View all]
+
+### Section 5: Strategic KPI Matrix (4x2 grid)
+- Revenue YoY Growth
+- Gross Margin
+- Operating Cash Flow Ratio
+- DSO
+- DPO
+- Inventory Days
+- Forecast Bias
+- Cash Conversion Cycle
+
+### Section 6: Quick Links (action cards)
+- Review MRP Run Results → /mrp/run-results
+- Cashflow Detail → /dashboard/cashflow
+- Sales Forecast Update → /planning/sales-forecast
+- FX Exposure Detail → /fx/exposure
+
+## Realistic Numbers
+- Sales YTD (Jan-Apr): ฿1.08B (33% of ฿3.24B)
+- Forecast remaining: ฿2.16B
+- Cash on hand: ฿7-8B
+- USD exposure: $42-50M
+- Capacity utilization: 75-85% (max 70,000 units/month)
+
+## Visual Style
+- Navy (#0e3d7a) primary, white background
+- Inter (EN), Sarabun (TH)
+- Cards: shadow, 8px radius
+- Recharts library
+- Colors: Green positive, Red critical, Yellow warning, Blue neutral
+
+## Interactivity
+- KPI cards click → drill-down
+- Chart hover tooltips
+- Time period selector: YTD / Q1 / Q2 / Last 3M / Last 6M / Full year
+- Auto-refresh indicator (mock 5 min)
+
+## Acceptance Criteria
+- [ ] 6 KPI cards + trends
+- [ ] Waterfall แยก Actual/Forecast
+- [ ] Risk panel ≥5 alerts
+- [ ] KPI matrix ครบ 8 ตัว
+- [ ] ทุก section drill-down ได้
+- [ ] Responsive (≥tablet landscape)
+- [ ] Loading states
+- [ ] Numbers formatted (M/B suffix)
+
+## Do NOT
+- ❌ ตัวเลขสุ่ม — ต้อง derive จาก Prompt 1
+- ❌ แสดงรายละเอียดเอกสาร
+- ❌ สีฉูดฉาด
+- ❌ มากกว่า 1 chart ต่อ section

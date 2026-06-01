@@ -1,0 +1,1367 @@
+generator client {
+  provider      = "prisma-client-js"
+  output        = "../src/generated/client"
+  binaryTargets = ["native", "windows", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================
+// AUD — Audit Tables
+// ============================================================
+
+model AudEtlRunLog {
+  run_id         String    @id @db.VarChar(36)
+  source_table   String?   @db.VarChar(50)
+  target_table   String?   @db.VarChar(50)
+  run_type       String?   @db.VarChar(20)
+  run_started_at DateTime? @db.Timestamp(6)
+  run_ended_at   DateTime? @db.Timestamp(6)
+  rows_extracted Int?
+  rows_loaded    Int?
+  rows_rejected  Int?
+  status         String?   @db.VarChar(20)
+  error_message  String?
+  from_date      DateTime? @db.Date
+  to_date        DateTime? @db.Date
+
+  @@map("aud_etl_run_log")
+}
+
+model AudMappingChangeLog {
+  change_id     BigInt    @id @default(autoincrement())
+  mapping_table String?   @db.VarChar(50)
+  mapping_key   String?   @db.VarChar(100)
+  change_type   String?   @db.VarChar(20)
+  old_value     String?
+  new_value     String?
+  changed_by    String?   @db.VarChar(50)
+  changed_at    DateTime? @default(now()) @db.Timestamp(6)
+  approved_by   String?   @db.VarChar(50)
+  approved_at   DateTime? @db.Timestamp(6)
+
+  @@map("aud_mapping_change_log")
+}
+
+model AudReconciliationResult {
+  recon_id        BigInt    @id @default(autoincrement())
+  recon_layer     String?   @db.VarChar(20)
+  recon_date      DateTime? @db.Date
+  source_table    String?   @db.VarChar(50)
+  target_table    String?   @db.VarChar(50)
+  source_count    Int?
+  target_count    Int?
+  source_sum      Decimal?  @db.Decimal(18, 2)
+  target_sum      Decimal?  @db.Decimal(18, 2)
+  variance_count  Int?
+  variance_amount Decimal?  @db.Decimal(18, 2)
+  status          String?   @db.VarChar(20)
+  run_at          DateTime? @default(now()) @db.Timestamp(6)
+
+  @@map("aud_reconciliation_result")
+}
+
+model AudUnmappedGlLog {
+  log_id           BigInt    @id @default(autoincrement())
+  gl_account       String?   @db.VarChar(10)
+  company_code     String?   @db.VarChar(4)
+  first_seen       DateTime? @db.Date
+  last_seen        DateTime? @db.Date
+  occurrence_count Int?
+  total_amount     Decimal?  @db.Decimal(18, 2)
+  resolved         Boolean?  @default(false)
+  resolved_at      DateTime? @db.Timestamp(6)
+  resolved_by      String?   @db.VarChar(50)
+
+  @@map("aud_unmapped_gl_log")
+}
+
+model AudUserActivity {
+  activity_id BigInt    @id @default(autoincrement())
+  user_id     String?   @db.VarChar(50)
+  user_name   String?   @db.VarChar(100)
+  action_type String?   @db.VarChar(30)
+  entity_type String?   @db.VarChar(30)
+  entity_id   String?   @db.VarChar(50)
+  old_value   String?
+  new_value   String?
+  ip_address  String?   @db.VarChar(45)
+  activity_at DateTime? @default(now()) @db.Timestamp(6)
+
+  @@map("aud_user_activity")
+}
+
+// ============================================================
+// CF — Cashflow Tables
+// ============================================================
+
+model CfCashflowActual {
+  cf_id               BigInt    @id @default(autoincrement())
+  company_code        String?   @db.VarChar(4)
+  fiscal_year         Int?
+  fiscal_period       Int?
+  cashflow_date       DateTime  @db.Date
+  cashflow_year_month String?   @db.VarChar(7)
+  source_doc_type     String?   @db.VarChar(20)
+  source_doc_no       String?   @db.VarChar(20)
+  source_doc_year     Int?
+  source_doc_line     Int?
+  gl_account          String?   @db.VarChar(10)
+  cf_group            String?   @db.VarChar(20)
+  cf_category         String?   @db.VarChar(50)
+  direction           String?   @db.VarChar(10)
+  partner_type        String?   @db.Char(1)
+  partner_no          String?   @db.VarChar(10)
+  partner_name        String?   @db.VarChar(100)
+  amount_local        Decimal?  @db.Decimal(15, 2)
+  amount_doc          Decimal?  @db.Decimal(15, 2)
+  currency_local      String?   @db.VarChar(5)
+  currency_doc        String?   @db.VarChar(5)
+  exchange_rate       Decimal?  @db.Decimal(9, 5)
+  cost_center         String?   @db.VarChar(10)
+  profit_center       String?   @db.VarChar(10)
+  text                String?   @db.VarChar(100)
+  created_at          DateTime? @default(now()) @db.Timestamp(6)
+
+  @@map("cf_cashflow_actual")
+}
+
+model CfCashflowForecast {
+  cf_id               BigInt    @id @default(autoincrement())
+  company_code        String?   @db.VarChar(4)
+  forecast_date       DateTime  @db.Date
+  forecast_year_month String?   @db.VarChar(7)
+  source_type         String?   @db.VarChar(20)
+  source_doc_no       String?   @db.VarChar(20)
+  source_doc_line     Int?
+  confidence          String?   @db.VarChar(20)
+  scenario_code       String?   @default("BASE") @db.VarChar(20)
+  cf_group            String?   @db.VarChar(20)
+  cf_category         String?   @db.VarChar(50)
+  direction           String?   @db.VarChar(10)
+  partner_type        String?   @db.Char(1)
+  partner_no          String?   @db.VarChar(10)
+  partner_name        String?   @db.VarChar(100)
+  amount_local        Decimal?  @db.Decimal(15, 2)
+  currency_local      String?   @db.VarChar(5)
+  text                String?   @db.VarChar(100)
+  is_overridden       Boolean?  @default(false)
+  override_id         BigInt?
+  created_at          DateTime? @default(now()) @db.Timestamp(6)
+
+  @@map("cf_cashflow_forecast")
+}
+
+model CfCashflowScenario {
+  scenario_code     String    @id @db.VarChar(20)
+  scenario_name     String?   @db.VarChar(100)
+  description       String?
+  adjustment_factor Decimal?  @default(1.0000) @db.Decimal(5, 4)
+  is_default        Boolean?  @default(false)
+  created_at        DateTime? @default(now()) @db.Timestamp(6)
+
+  @@map("cf_cashflow_scenario")
+}
+
+model CfForecastOverride {
+  override_id     BigInt    @id @default(autoincrement())
+  company_code    String?   @db.VarChar(4)
+  forecast_date   DateTime? @db.Date
+  cf_category     String?   @db.VarChar(50)
+  original_amount Decimal?  @db.Decimal(15, 2)
+  override_amount Decimal?  @db.Decimal(15, 2)
+  reason          String?
+  requested_by    String?   @db.VarChar(50)
+  requested_at    DateTime? @db.Timestamp(6)
+  approval_status String?   @db.VarChar(20)
+  approved_by     String?   @db.VarChar(50)
+  approved_at     DateTime? @db.Timestamp(6)
+  active          Boolean?  @default(true)
+
+  @@map("cf_forecast_override")
+}
+
+// ============================================================
+// MAP — Mapping / Reference Tables
+// ============================================================
+
+model MapCfGroup {
+  cf_group         String  @id @db.VarChar(20)
+  cf_group_name_en String? @db.VarChar(50)
+  cf_group_name_th String? @db.VarChar(100)
+  display_order    Int?
+  color_hex        String? @db.VarChar(7)
+
+  @@map("map_cf_group")
+}
+
+model MapCompanyConfig {
+  bukrs                   String   @id @db.VarChar(4)
+  display_name            String?  @db.VarChar(100)
+  functional_currency     String?  @db.VarChar(5)
+  reporting_currency      String?  @db.VarChar(5)
+  min_cash_buffer         Decimal? @db.Decimal(15, 2)
+  credit_facility_limit   Decimal? @db.Decimal(15, 2)
+  fiscal_year_start_month Int?     @default(1)
+
+  @@map("map_company_config")
+}
+
+model MapGlCashflowCategory {
+  ktopl          String    @db.VarChar(4)
+  saknr          String    @db.VarChar(10)
+  cf_group       String?   @db.VarChar(20)
+  cf_category    String?   @db.VarChar(50)
+  cf_subcategory String?   @db.VarChar(50)
+  direction      String?   @db.VarChar(10)
+  approved_by    String?   @db.VarChar(50)
+  approved_at    DateTime? @db.Timestamp(6)
+  active         Boolean?  @default(true)
+  created_at     DateTime? @default(now()) @db.Timestamp(6)
+  updated_at     DateTime? @default(now()) @db.Timestamp(6)
+
+  @@id([ktopl, saknr])
+  @@map("map_gl_cashflow_category")
+}
+
+model MapPaymentTermRule {
+  zterm          String   @id @db.VarChar(4)
+  description_th String?  @db.VarChar(100)
+  net_days       Int?
+  discount1_days Int?
+  discount1_pct  Decimal? @db.Decimal(5, 3)
+  discount2_days Int?
+  discount2_pct  Decimal? @db.Decimal(5, 3)
+  active         Boolean? @default(true)
+
+  @@map("map_payment_term_rule")
+}
+
+// ============================================================
+// RAW — SAP Mirror Tables
+// ============================================================
+
+model RawAfko {
+  aufnr         String    @id @db.VarChar(12)
+  matnr         String?   @db.VarChar(18)
+  werks         String?   @db.VarChar(4)
+  gstrp         DateTime? @db.Date
+  gltrp         DateTime? @db.Date
+  gstri         DateTime? @db.Date
+  gltri         DateTime? @db.Date
+  gamng         Decimal?  @db.Decimal(13, 3)
+  gmein         String?   @db.VarChar(3)
+  igmng         Decimal?  @db.Decimal(13, 3)
+  plnum         String?   @db.VarChar(10)
+  aufpl         Int?
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@map("raw_afko")
+}
+
+model RawAufk {
+  aufnr         String    @id @db.VarChar(12)
+  auart         String?   @db.VarChar(4)
+  autyp         Int?
+  bukrs         String?   @db.VarChar(4)
+  werks         String?   @db.VarChar(4)
+  kostv         String?   @db.VarChar(10)
+  erdat         DateTime? @db.Date
+  ernam         String?   @db.VarChar(12)
+  aedat         DateTime? @db.Date
+  ktext         String?   @db.VarChar(40)
+  sysstat       String?   @db.VarChar(40)
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@map("raw_aufk")
+}
+
+model RawBkpf {
+  bukrs         String    @db.VarChar(4)
+  belnr         String    @db.VarChar(10)
+  gjahr         Int
+  blart         String?   @db.VarChar(2)
+  bldat         DateTime? @db.Date
+  budat         DateTime? @db.Date
+  monat         Int?
+  cpudt         DateTime? @db.Date
+  cputm         DateTime? @db.Time(0)
+  usnam         String?   @db.VarChar(12)
+  tcode         String?   @db.VarChar(20)
+  xblnr         String?   @db.VarChar(16)
+  bktxt         String?   @db.VarChar(25)
+  waers         String?   @db.VarChar(5)
+  kursf         Decimal?  @db.Decimal(9, 5)
+  bstat         String?   @db.Char(1)
+  stblg         String?   @db.VarChar(10)
+  awtyp         String?   @db.VarChar(5)
+  awkey         String?   @db.VarChar(20)
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@id([bukrs, belnr, gjahr])
+  @@map("raw_bkpf")
+}
+
+model RawBpja {
+  kokrs         String   @db.VarChar(4)
+  objnr         String   @db.VarChar(22)
+  gjahr         Int
+  versn         String   @db.VarChar(3)
+  wrttp         String   @db.VarChar(2)
+  ktosl         String   @db.VarChar(3)
+  vrgng         String?  @db.VarChar(4)
+  kstar         String?  @db.VarChar(10)
+  twaer         String?  @db.VarChar(5)
+  wtjhr         Decimal? @db.Decimal(15, 2)
+  wtg001        Decimal? @db.Decimal(15, 2)
+  wtg002        Decimal? @db.Decimal(15, 2)
+  wtg003        Decimal? @db.Decimal(15, 2)
+  wtg004        Decimal? @db.Decimal(15, 2)
+  wtg005        Decimal? @db.Decimal(15, 2)
+  wtg006        Decimal? @db.Decimal(15, 2)
+  wtg007        Decimal? @db.Decimal(15, 2)
+  wtg008        Decimal? @db.Decimal(15, 2)
+  wtg009        Decimal? @db.Decimal(15, 2)
+  wtg010        Decimal? @db.Decimal(15, 2)
+  wtg011        Decimal? @db.Decimal(15, 2)
+  wtg012        Decimal? @db.Decimal(15, 2)
+  wtg013        Decimal? @db.Decimal(15, 2)
+  wtg014        Decimal? @db.Decimal(15, 2)
+  wtg015        Decimal? @db.Decimal(15, 2)
+  wtg016        Decimal? @db.Decimal(15, 2)
+  etl_run_id    String?  @db.VarChar(36)
+  etl_loaded_at DateTime @default(now()) @db.Timestamp(6)
+  source_system String?  @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@id([kokrs, objnr, gjahr, versn, wrttp, ktosl])
+  @@map("raw_bpja")
+}
+
+model RawBsad {
+  bukrs         String    @db.VarChar(4)
+  kunnr         String    @db.VarChar(10)
+  augdt         DateTime  @db.Date
+  augbl         String    @db.VarChar(10)
+  gjahr         Int
+  belnr         String    @db.VarChar(10)
+  buzei         Int
+  umskz         String?   @db.Char(1)
+  zuonr         String?   @db.VarChar(18)
+  blart         String?   @db.VarChar(2)
+  bldat         DateTime? @db.Date
+  budat         DateTime? @db.Date
+  cpudt         DateTime? @db.Date
+  waers         String?   @db.VarChar(5)
+  dmbtr         Decimal?  @db.Decimal(13, 2)
+  wrbtr         Decimal?  @db.Decimal(13, 2)
+  shkzg         String?   @db.Char(1)
+  hkont         String?   @db.VarChar(10)
+  zfbdt         DateTime? @db.Date
+  zterm         String?   @db.VarChar(4)
+  zbd1t         Int?
+  zbd2t         Int?
+  zbd3t         Int?
+  sgtxt         String?   @db.VarChar(50)
+  xblnr         String?   @db.VarChar(16)
+  bschl         String?   @db.VarChar(2)
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@id([bukrs, kunnr, augdt, augbl, gjahr, belnr, buzei])
+  @@map("raw_bsad")
+}
+
+model RawBsak {
+  bukrs         String    @db.VarChar(4)
+  lifnr         String    @db.VarChar(10)
+  augdt         DateTime  @db.Date
+  augbl         String    @db.VarChar(10)
+  gjahr         Int
+  belnr         String    @db.VarChar(10)
+  buzei         Int
+  umskz         String?   @db.Char(1)
+  zuonr         String?   @db.VarChar(18)
+  blart         String?   @db.VarChar(2)
+  bldat         DateTime? @db.Date
+  budat         DateTime? @db.Date
+  cpudt         DateTime? @db.Date
+  waers         String?   @db.VarChar(5)
+  dmbtr         Decimal?  @db.Decimal(13, 2)
+  wrbtr         Decimal?  @db.Decimal(13, 2)
+  shkzg         String?   @db.Char(1)
+  hkont         String?   @db.VarChar(10)
+  zfbdt         DateTime? @db.Date
+  zterm         String?   @db.VarChar(4)
+  zbd1t         Int?
+  zbd2t         Int?
+  zbd3t         Int?
+  sgtxt         String?   @db.VarChar(50)
+  xblnr         String?   @db.VarChar(16)
+  bschl         String?   @db.VarChar(2)
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@id([bukrs, lifnr, augdt, augbl, gjahr, belnr, buzei])
+  @@map("raw_bsak")
+}
+
+model RawBseg {
+  bukrs         String    @db.VarChar(4)
+  belnr         String    @db.VarChar(10)
+  gjahr         Int
+  buzei         Int
+  bschl         String?   @db.VarChar(2)
+  koart         String?   @db.Char(1)
+  umskz         String?   @db.Char(1)
+  shkzg         String?   @db.Char(1)
+  hkont         String?   @db.VarChar(10)
+  kunnr         String?   @db.VarChar(10)
+  lifnr         String?   @db.VarChar(10)
+  matnr         String?   @db.VarChar(18)
+  dmbtr         Decimal?  @db.Decimal(13, 2)
+  wrbtr         Decimal?  @db.Decimal(13, 2)
+  pswbt         Decimal?  @db.Decimal(13, 2)
+  zuonr         String?   @db.VarChar(18)
+  sgtxt         String?   @db.VarChar(50)
+  zfbdt         DateTime? @db.Date
+  zterm         String?   @db.VarChar(4)
+  zbd1t         Int?
+  zbd2t         Int?
+  zbd3t         Int?
+  augdt         DateTime? @db.Date
+  augbl         String?   @db.VarChar(10)
+  gjahr_clear   Int?
+  hbkid         String?   @db.VarChar(5)
+  kostl         String?   @db.VarChar(10)
+  prctr         String?   @db.VarChar(10)
+  aufnr         String?   @db.VarChar(12)
+  anln1         String?   @db.VarChar(12)
+  valut         DateTime? @db.Date
+  waers         String?   @db.VarChar(5)
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@id([bukrs, belnr, gjahr, buzei])
+  @@map("raw_bseg")
+}
+
+model RawBsid {
+  bukrs         String    @db.VarChar(4)
+  kunnr         String    @db.VarChar(10)
+  umskz         String    @db.Char(1)
+  zuonr         String    @db.VarChar(18)
+  gjahr         Int
+  belnr         String    @db.VarChar(10)
+  buzei         Int
+  blart         String?   @db.VarChar(2)
+  bldat         DateTime? @db.Date
+  budat         DateTime? @db.Date
+  cpudt         DateTime? @db.Date
+  waers         String?   @db.VarChar(5)
+  dmbtr         Decimal?  @db.Decimal(13, 2)
+  wrbtr         Decimal?  @db.Decimal(13, 2)
+  shkzg         String?   @db.Char(1)
+  hkont         String?   @db.VarChar(10)
+  zfbdt         DateTime? @db.Date
+  zterm         String?   @db.VarChar(4)
+  zbd1t         Int?
+  zbd2t         Int?
+  zbd3t         Int?
+  sgtxt         String?   @db.VarChar(50)
+  xblnr         String?   @db.VarChar(16)
+  bschl         String?   @db.VarChar(2)
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@id([bukrs, kunnr, umskz, zuonr, gjahr, belnr, buzei])
+  @@map("raw_bsid")
+}
+
+model RawBsik {
+  bukrs         String    @db.VarChar(4)
+  lifnr         String    @db.VarChar(10)
+  umskz         String    @db.Char(1)
+  zuonr         String    @db.VarChar(18)
+  gjahr         Int
+  belnr         String    @db.VarChar(10)
+  buzei         Int
+  blart         String?   @db.VarChar(2)
+  bldat         DateTime? @db.Date
+  budat         DateTime? @db.Date
+  cpudt         DateTime? @db.Date
+  waers         String?   @db.VarChar(5)
+  dmbtr         Decimal?  @db.Decimal(13, 2)
+  wrbtr         Decimal?  @db.Decimal(13, 2)
+  shkzg         String?   @db.Char(1)
+  hkont         String?   @db.VarChar(10)
+  zfbdt         DateTime? @db.Date
+  zterm         String?   @db.VarChar(4)
+  zbd1t         Int?
+  zbd2t         Int?
+  zbd3t         Int?
+  sgtxt         String?   @db.VarChar(50)
+  xblnr         String?   @db.VarChar(16)
+  bschl         String?   @db.VarChar(2)
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@id([bukrs, lifnr, umskz, zuonr, gjahr, belnr, buzei])
+  @@map("raw_bsik")
+}
+
+model RawCosp {
+  lfdnr         BigInt   @id @default(autoincrement())
+  kokrs         String?  @db.VarChar(4)
+  objnr         String?  @db.VarChar(22)
+  gjahr         Int?
+  wrttp         String?  @db.VarChar(2)
+  versn         String?  @db.VarChar(3)
+  kstar         String?  @db.VarChar(10)
+  hrkft         String?  @db.VarChar(4)
+  vrgng         String?  @db.VarChar(4)
+  parob         String?  @db.VarChar(22)
+  twaer         String?  @db.VarChar(5)
+  wkg001        Decimal? @db.Decimal(15, 2)
+  wkg002        Decimal? @db.Decimal(15, 2)
+  wkg003        Decimal? @db.Decimal(15, 2)
+  wkg004        Decimal? @db.Decimal(15, 2)
+  wkg005        Decimal? @db.Decimal(15, 2)
+  wkg006        Decimal? @db.Decimal(15, 2)
+  wkg007        Decimal? @db.Decimal(15, 2)
+  wkg008        Decimal? @db.Decimal(15, 2)
+  wkg009        Decimal? @db.Decimal(15, 2)
+  wkg010        Decimal? @db.Decimal(15, 2)
+  wkg011        Decimal? @db.Decimal(15, 2)
+  wkg012        Decimal? @db.Decimal(15, 2)
+  meg001        Decimal? @db.Decimal(15, 3)
+  meg002        Decimal? @db.Decimal(15, 3)
+  meg003        Decimal? @db.Decimal(15, 3)
+  meg004        Decimal? @db.Decimal(15, 3)
+  meg005        Decimal? @db.Decimal(15, 3)
+  meg006        Decimal? @db.Decimal(15, 3)
+  meg007        Decimal? @db.Decimal(15, 3)
+  meg008        Decimal? @db.Decimal(15, 3)
+  meg009        Decimal? @db.Decimal(15, 3)
+  meg010        Decimal? @db.Decimal(15, 3)
+  meg011        Decimal? @db.Decimal(15, 3)
+  meg012        Decimal? @db.Decimal(15, 3)
+  etl_run_id    String?  @db.VarChar(36)
+  etl_loaded_at DateTime @default(now()) @db.Timestamp(6)
+  source_system String?  @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@map("raw_cosp")
+}
+
+model RawEina {
+  infnr         String    @id @db.VarChar(10)
+  matnr         String?   @db.VarChar(18)
+  lifnr         String?   @db.VarChar(10)
+  loekz         String?   @db.Char(1)
+  ekorg_default String?   @db.VarChar(4)
+  urzla         String?   @db.VarChar(3)
+  erdat         DateTime? @db.Date
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@map("raw_eina")
+}
+
+model RawEine {
+  infnr         String    @db.VarChar(10)
+  ekorg         String    @db.VarChar(4)
+  esokz         String    @db.Char(1)
+  werks         String    @db.VarChar(4)
+  netpr         Decimal?  @db.Decimal(11, 2)
+  peinh         Decimal?  @db.Decimal(5, 0)
+  bprme         String?   @db.VarChar(3)
+  aplfz         Int?
+  zterm         String?   @db.VarChar(4)
+  inco1         String?   @db.VarChar(3)
+  inco2         String?   @db.VarChar(28)
+  waers         String?   @db.VarChar(5)
+  aedat         DateTime? @db.Date
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@id([infnr, ekorg, esokz, werks])
+  @@map("raw_eine")
+}
+
+model RawEket {
+  ebeln         String    @db.VarChar(10)
+  ebelp         Int
+  etenr         Int
+  eindt         DateTime? @db.Date
+  slfdt         DateTime? @db.Date
+  menge         Decimal?  @db.Decimal(13, 3)
+  wemng         Decimal?  @db.Decimal(13, 3)
+  remng         Decimal?  @db.Decimal(13, 3)
+  ammng         Decimal?  @db.Decimal(13, 3)
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@id([ebeln, ebelp, etenr])
+  @@map("raw_eket")
+}
+
+model RawEkko {
+  ebeln         String    @id @db.VarChar(10)
+  bukrs         String?   @db.VarChar(4)
+  bstyp         String?   @db.Char(1)
+  bsart         String?   @db.VarChar(4)
+  loekz         String?   @db.Char(1)
+  statu         String?   @db.Char(1)
+  aedat         DateTime? @db.Date
+  ernam         String?   @db.VarChar(12)
+  bedat         DateTime? @db.Date
+  lifnr         String?   @db.VarChar(10)
+  ekorg         String?   @db.VarChar(4)
+  ekgrp         String?   @db.VarChar(3)
+  waers         String?   @db.VarChar(5)
+  wkurs         Decimal?  @db.Decimal(9, 5)
+  zterm         String?   @db.VarChar(4)
+  inco1         String?   @db.VarChar(3)
+  inco2         String?   @db.VarChar(28)
+  frgke         String?   @db.Char(1)
+  frgzu         String?   @db.VarChar(8)
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@map("raw_ekko")
+}
+
+model RawEkpo {
+  ebeln         String    @db.VarChar(10)
+  ebelp         Int
+  matnr         String?   @db.VarChar(18)
+  txz01         String?   @db.VarChar(40)
+  werks         String?   @db.VarChar(4)
+  lgort         String?   @db.VarChar(4)
+  menge         Decimal?  @db.Decimal(13, 3)
+  meins         String?   @db.VarChar(3)
+  bprme         String?   @db.VarChar(3)
+  netpr         Decimal?  @db.Decimal(11, 2)
+  peinh         Decimal?  @db.Decimal(5, 0)
+  netwr         Decimal?  @db.Decimal(13, 2)
+  eindt         DateTime? @db.Date
+  sakto         String?   @db.VarChar(10)
+  kostl         String?   @db.VarChar(10)
+  loekz         String?   @db.Char(1)
+  elikz         String?   @db.Char(1)
+  repos         String?   @db.Char(1)
+  webre         String?   @db.Char(1)
+  pstyp         String?   @db.Char(1)
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@id([ebeln, ebelp])
+  @@map("raw_ekpo")
+}
+
+model RawFebep {
+  kukey         String    @db.VarChar(13)
+  esnum         Int
+  budat         DateTime? @db.Date
+  valut         DateTime? @db.Date
+  kwbtr         Decimal?  @db.Decimal(15, 2)
+  waers         String?   @db.VarChar(5)
+  vgext         String?   @db.VarChar(35)
+  sgtxt         String?   @db.VarChar(50)
+  kref1         String?   @db.VarChar(20)
+  kref2         String?   @db.VarChar(20)
+  bvort         String?   @db.VarChar(20)
+  nbbln         String?   @db.VarChar(10)
+  nbgjr         Int?
+  epbz          String?   @db.Char(1)
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@id([kukey, esnum])
+  @@map("raw_febep")
+}
+
+model RawFebko {
+  kukey         String    @id @db.VarChar(13)
+  bukrs         String?   @db.VarChar(4)
+  hbkid         String?   @db.VarChar(5)
+  hktid         String?   @db.VarChar(5)
+  azein         String?   @db.VarChar(13)
+  azdat         DateTime? @db.Date
+  budat         DateTime? @db.Date
+  anfsl         Decimal?  @db.Decimal(15, 2)
+  endsl         Decimal?  @db.Decimal(15, 2)
+  waers         String?   @db.VarChar(5)
+  kanzl         Int?
+  num_unposted  Int?
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@map("raw_febko")
+}
+
+model RawKeko {
+  kalnr         Int       @id
+  matnr         String?   @db.VarChar(18)
+  bwkey         String?   @db.VarChar(4)
+  kalka         String?   @db.VarChar(2)
+  kalkd         DateTime? @db.Date
+  adatu         DateTime? @db.Date
+  bdatj         Int?
+  prsdt         DateTime? @db.Date
+  waers         String?   @db.VarChar(5)
+  statu         String?   @db.VarChar(2)
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@map("raw_keko")
+}
+
+model RawKeph {
+  kalnr         Int
+  tvers         Int
+  lfdnr         Int
+  bwvar         String?  @db.VarChar(2)
+  gespr         Decimal? @db.Decimal(15, 2)
+  gepre         Decimal? @db.Decimal(15, 2)
+  gestl         Decimal? @db.Decimal(15, 3)
+  wertn         Decimal? @db.Decimal(15, 2)
+  wertv         Decimal? @db.Decimal(15, 2)
+  wertf         Decimal? @db.Decimal(15, 2)
+  peinh         Decimal? @db.Decimal(5, 0)
+  etl_run_id    String?  @db.VarChar(36)
+  etl_loaded_at DateTime @default(now()) @db.Timestamp(6)
+  source_system String?  @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@id([kalnr, tvers, lfdnr])
+  @@map("raw_keph")
+}
+
+model RawKna1 {
+  kunnr         String    @id @db.VarChar(10)
+  name1         String?   @db.VarChar(35)
+  name2         String?   @db.VarChar(35)
+  ort01         String?   @db.VarChar(35)
+  pstlz         String?   @db.VarChar(10)
+  land1         String?   @db.VarChar(3)
+  stras         String?   @db.VarChar(35)
+  telf1         String?   @db.VarChar(16)
+  spras         String?   @db.Char(1)
+  erdat         DateTime? @db.Date
+  ernam         String?   @db.VarChar(12)
+  loevm         String?   @db.Char(1)
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@map("raw_kna1")
+}
+
+model RawKnb1 {
+  kunnr         String    @db.VarChar(10)
+  bukrs         String    @db.VarChar(4)
+  akont         String?   @db.VarChar(10)
+  zterm         String?   @db.VarChar(4)
+  zwels         String?   @db.VarChar(10)
+  mahnv         String?   @db.VarChar(4)
+  erdat         DateTime? @db.Date
+  ernam         String?   @db.VarChar(12)
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@id([kunnr, bukrs])
+  @@map("raw_knb1")
+}
+
+model RawKnvv {
+  kunnr         String    @db.VarChar(10)
+  vkorg         String    @db.VarChar(4)
+  vtweg         String    @db.VarChar(2)
+  spart         String    @db.VarChar(2)
+  zterm         String?   @db.VarChar(4)
+  kdgrp         String?   @db.VarChar(2)
+  waers         String?   @db.VarChar(5)
+  bzirk         String?   @db.VarChar(6)
+  erdat         DateTime? @db.Date
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@id([kunnr, vkorg, vtweg, spart])
+  @@map("raw_knvv")
+}
+
+model RawLfa1 {
+  lifnr         String    @id @db.VarChar(10)
+  name1         String?   @db.VarChar(35)
+  name2         String?   @db.VarChar(35)
+  ort01         String?   @db.VarChar(35)
+  pstlz         String?   @db.VarChar(10)
+  land1         String?   @db.VarChar(3)
+  stras         String?   @db.VarChar(35)
+  telf1         String?   @db.VarChar(16)
+  spras         String?   @db.Char(1)
+  erdat         DateTime? @db.Date
+  ernam         String?   @db.VarChar(12)
+  loevm         String?   @db.Char(1)
+  stcd1         String?   @db.VarChar(16)
+  stcd3         String?   @db.VarChar(18)
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@map("raw_lfa1")
+}
+
+model RawLfb1 {
+  lifnr         String    @db.VarChar(10)
+  bukrs         String    @db.VarChar(4)
+  akont         String?   @db.VarChar(10)
+  zterm         String?   @db.VarChar(4)
+  zwels         String?   @db.VarChar(10)
+  reprf         String?   @db.Char(1)
+  erdat         DateTime? @db.Date
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@id([lifnr, bukrs])
+  @@map("raw_lfb1")
+}
+
+model RawLfm1 {
+  lifnr         String    @db.VarChar(10)
+  ekorg         String    @db.VarChar(4)
+  waers         String?   @db.VarChar(5)
+  zterm         String?   @db.VarChar(4)
+  inco1         String?   @db.VarChar(3)
+  inco2         String?   @db.VarChar(28)
+  webre         String?   @db.Char(1)
+  erdat         DateTime? @db.Date
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@id([lifnr, ekorg])
+  @@map("raw_lfm1")
+}
+
+model RawMara {
+  matnr         String    @id @db.VarChar(18)
+  ersda         DateTime? @db.Date
+  ernam         String?   @db.VarChar(12)
+  mtart         String?   @db.VarChar(4)
+  matkl         String?   @db.VarChar(9)
+  meins         String?   @db.VarChar(3)
+  spart         String?   @db.VarChar(2)
+  brgew         Decimal?  @db.Decimal(13, 3)
+  ntgew         Decimal?  @db.Decimal(13, 3)
+  gewei         String?   @db.VarChar(3)
+  loevm         String?   @db.Char(1)
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@map("raw_mara")
+}
+
+model RawMarc {
+  matnr         String    @db.VarChar(18)
+  werks         String    @db.VarChar(4)
+  dispo         String?   @db.VarChar(3)
+  beskz         String?   @db.Char(1)
+  dzeit         Int?
+  webaz         Int?
+  plifz         Int?
+  minbe         Decimal?  @db.Decimal(13, 3)
+  mabst         Decimal?  @db.Decimal(13, 3)
+  mtvfp         String?   @db.VarChar(2)
+  ekgrp         String?   @db.VarChar(3)
+  erdat         DateTime? @db.Date
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@id([matnr, werks])
+  @@map("raw_marc")
+}
+
+model RawMbew {
+  matnr         String   @db.VarChar(18)
+  bwkey         String   @db.VarChar(4)
+  bwtar         String   @db.VarChar(10)
+  lbkum         Decimal? @db.Decimal(13, 3)
+  salk3         Decimal? @db.Decimal(13, 2)
+  verpr         Decimal? @db.Decimal(11, 2)
+  stprs         Decimal? @db.Decimal(11, 2)
+  peinh         Decimal? @db.Decimal(5, 0)
+  vprsv         String?  @db.Char(1)
+  waers         String?  @db.VarChar(5)
+  etl_run_id    String?  @db.VarChar(36)
+  etl_loaded_at DateTime @default(now()) @db.Timestamp(6)
+  source_system String?  @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@id([matnr, bwkey, bwtar])
+  @@map("raw_mbew")
+}
+
+model RawMdtb {
+  dbtnr         BigInt    @id @default(autoincrement())
+  matnr         String?   @db.VarChar(18)
+  werks         String?   @db.VarChar(4)
+  plnum         String?   @db.VarChar(10)
+  pltyp         String?   @db.VarChar(2)
+  delkz         String?   @db.VarChar(2)
+  dat00         DateTime? @db.Date
+  dat01         DateTime? @db.Date
+  mng01         Decimal?  @db.Decimal(15, 3)
+  mng02         Decimal?  @db.Decimal(15, 3)
+  mng03         Decimal?  @db.Decimal(15, 3)
+  beskz         String?   @db.Char(1)
+  wagru         String?   @db.Char(1)
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@map("raw_mdtb")
+}
+
+model RawPlaf {
+  plnum         String    @id @db.VarChar(10)
+  matnr         String?   @db.VarChar(18)
+  plwrk         String?   @db.VarChar(4)
+  pltyp         String?   @db.VarChar(2)
+  psttr         DateTime? @db.Date
+  pedtr         DateTime? @db.Date
+  gsmng         Decimal?  @db.Decimal(13, 3)
+  meins         String?   @db.VarChar(3)
+  umkzv         String?   @db.Char(1)
+  plart         String?   @db.Char(1)
+  beskz         String?   @db.Char(1)
+  sobsl         String?   @db.VarChar(2)
+  aufnr         String?   @db.VarChar(12)
+  erdat         DateTime? @db.Date
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@map("raw_plaf")
+}
+
+model RawResb {
+  rsnum         Int
+  rspos         Int
+  rsart         String?   @db.Char(1)
+  bdart         String?   @db.VarChar(2)
+  matnr         String?   @db.VarChar(18)
+  werks         String?   @db.VarChar(4)
+  bdter         DateTime? @db.Date
+  bdmng         Decimal?  @db.Decimal(13, 3)
+  enmng         Decimal?  @db.Decimal(13, 3)
+  meins         String?   @db.VarChar(3)
+  aufnr         String?   @db.VarChar(12)
+  kzear         String?   @db.Char(1)
+  xloek         String?   @db.Char(1)
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@id([rsnum, rspos])
+  @@map("raw_resb")
+}
+
+model RawSka1 {
+  ktopl         String    @db.VarChar(4)
+  saknr         String    @db.VarChar(10)
+  xbilk         String?   @db.Char(1)
+  gvtyp         String?   @db.VarChar(2)
+  ktoks         String?   @db.VarChar(4)
+  muster        String?   @db.VarChar(10)
+  erdat         DateTime? @db.Date
+  ernam         String?   @db.VarChar(12)
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@id([ktopl, saknr])
+  @@map("raw_ska1")
+}
+
+model RawSkat {
+  spras         String   @db.Char(1)
+  ktopl         String   @db.VarChar(4)
+  saknr         String   @db.VarChar(10)
+  txt20         String?  @db.VarChar(20)
+  txt50         String?  @db.VarChar(50)
+  etl_run_id    String?  @db.VarChar(36)
+  etl_loaded_at DateTime @default(now()) @db.Timestamp(6)
+  source_system String?  @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@id([spras, ktopl, saknr])
+  @@map("raw_skat")
+}
+
+model RawT001 {
+  bukrs         String   @id @db.VarChar(4)
+  butxt         String?  @db.VarChar(25)
+  ort01         String?  @db.VarChar(25)
+  land1         String?  @db.VarChar(3)
+  waers         String?  @db.VarChar(5)
+  ktopl         String?  @db.VarChar(4)
+  periv         String?  @db.VarChar(2)
+  kkber         String?  @db.VarChar(4)
+  etl_run_id    String?  @db.VarChar(36)
+  etl_loaded_at DateTime @default(now()) @db.Timestamp(6)
+  source_system String?  @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@map("raw_t001")
+}
+
+model RawT052 {
+  zterm         String   @id @db.VarChar(4)
+  ztagg         Int?
+  ztag1         Int?
+  zprz1         Decimal? @db.Decimal(5, 3)
+  ztag2         Int?
+  zprz2         Decimal? @db.Decimal(5, 3)
+  ztag3         Int?
+  kalsm         String?  @db.VarChar(6)
+  xspab         String?  @db.Char(1)
+  etl_run_id    String?  @db.VarChar(36)
+  etl_loaded_at DateTime @default(now()) @db.Timestamp(6)
+  source_system String?  @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@map("raw_t052")
+}
+
+model RawTcurr {
+  kurst         String   @db.VarChar(4)
+  fcurr         String   @db.VarChar(5)
+  tcurr         String   @db.VarChar(5)
+  gdatu         String   @db.VarChar(8)
+  ukurs         Decimal? @db.Decimal(9, 5)
+  ffact         Decimal? @db.Decimal(9, 0)
+  tfact         Decimal? @db.Decimal(9, 0)
+  etl_run_id    String?  @db.VarChar(36)
+  etl_loaded_at DateTime @default(now()) @db.Timestamp(6)
+  source_system String?  @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@id([kurst, fcurr, tcurr, gdatu])
+  @@map("raw_tcurr")
+}
+
+model RawVbak {
+  vbeln         String    @id @db.VarChar(10)
+  erdat         DateTime? @db.Date
+  ernam         String?   @db.VarChar(12)
+  audat         DateTime? @db.Date
+  vbtyp         String?   @db.Char(1)
+  auart         String?   @db.VarChar(4)
+  augru         String?   @db.VarChar(3)
+  vkorg         String?   @db.VarChar(4)
+  vtweg         String?   @db.VarChar(2)
+  spart         String?   @db.VarChar(2)
+  kunnr         String?   @db.VarChar(10)
+  waerk         String?   @db.VarChar(5)
+  kurst         String?   @db.VarChar(4)
+  netwr         Decimal?  @db.Decimal(15, 2)
+  bstnk         String?   @db.VarChar(20)
+  gbstk         String?   @db.Char(1)
+  lfstk         String?   @db.Char(1)
+  fkstk         String?   @db.Char(1)
+  abstk         String?   @db.Char(1)
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@map("raw_vbak")
+}
+
+model RawVbap {
+  vbeln         String    @db.VarChar(10)
+  posnr         Int
+  matnr         String?   @db.VarChar(18)
+  arktx         String?   @db.VarChar(40)
+  pstyv         String?   @db.VarChar(4)
+  werks         String?   @db.VarChar(4)
+  lgort         String?   @db.VarChar(4)
+  kwmeng        Decimal?  @db.Decimal(13, 3)
+  vrkme         String?   @db.VarChar(3)
+  netwr         Decimal?  @db.Decimal(15, 2)
+  netpr         Decimal?  @db.Decimal(11, 2)
+  kpein         Int?
+  kmein         String?   @db.VarChar(3)
+  zmeng         Decimal?  @db.Decimal(13, 3)
+  zieme         String?   @db.VarChar(3)
+  prctr         String?   @db.VarChar(10)
+  edatu         DateTime? @db.Date
+  abgru         String?   @db.VarChar(2)
+  gbsta         String?   @db.Char(1)
+  lfgsa         String?   @db.Char(1)
+  fksaa         String?   @db.Char(1)
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@id([vbeln, posnr])
+  @@map("raw_vbap")
+}
+
+model RawVbep {
+  vbeln         String    @db.VarChar(10)
+  posnr         Int
+  etenr         Int
+  edatu         DateTime? @db.Date
+  ezeit         DateTime? @db.Time(0)
+  wmeng         Decimal?  @db.Decimal(13, 3)
+  bmeng         Decimal?  @db.Decimal(13, 3)
+  ettyp         String?   @db.VarChar(2)
+  lifsp         String?   @db.VarChar(2)
+  cmpnt         String?   @db.Char(1)
+  prgrs         String?   @db.VarChar(1)
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@id([vbeln, posnr, etenr])
+  @@map("raw_vbep")
+}
+
+model RawVbkd {
+  vbeln         String    @db.VarChar(10)
+  posnr         Int
+  zterm         String?   @db.VarChar(4)
+  zlsch         String?   @db.VarChar(1)
+  inco1         String?   @db.VarChar(3)
+  inco2         String?   @db.VarChar(28)
+  bstkd         String?   @db.VarChar(35)
+  waerk         String?   @db.VarChar(5)
+  prsdt         DateTime? @db.Date
+  fkdat         DateTime? @db.Date
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@id([vbeln, posnr])
+  @@map("raw_vbkd")
+}
+
+model RawVbrk {
+  vbeln         String    @id @db.VarChar(10)
+  fkart         String?   @db.VarChar(4)
+  fktyp         String?   @db.Char(1)
+  vbtyp         String?   @db.Char(1)
+  waerk         String?   @db.VarChar(5)
+  kursrf        Decimal?  @db.Decimal(9, 5)
+  kunrg         String?   @db.VarChar(10)
+  kunag         String?   @db.VarChar(10)
+  fkdat         DateTime? @db.Date
+  erdat         DateTime? @db.Date
+  netwr         Decimal?  @db.Decimal(15, 2)
+  mwsbk         Decimal?  @db.Decimal(15, 2)
+  zterm         String?   @db.VarChar(4)
+  zlsch         String?   @db.VarChar(1)
+  rfbsk         String?   @db.Char(1)
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@map("raw_vbrk")
+}
+
+model RawVbrp {
+  vbeln         String   @db.VarChar(10)
+  posnr         Int
+  matnr         String?  @db.VarChar(18)
+  werks         String?  @db.VarChar(4)
+  fkimg         Decimal? @db.Decimal(13, 3)
+  vrkme         String?  @db.VarChar(3)
+  netwr         Decimal? @db.Decimal(15, 2)
+  netpr         Decimal? @db.Decimal(11, 2)
+  mwsbp         Decimal? @db.Decimal(13, 2)
+  vgbel         String?  @db.VarChar(10)
+  vgpos         Int?
+  prctr         String?  @db.VarChar(10)
+  kostl         String?  @db.VarChar(10)
+  aubel         String?  @db.VarChar(10)
+  aupos         Int?
+  etl_run_id    String?  @db.VarChar(36)
+  etl_loaded_at DateTime @default(now()) @db.Timestamp(6)
+  source_system String?  @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@id([vbeln, posnr])
+  @@map("raw_vbrp")
+}
+
+model RawVfkk {
+  frbnr         String    @db.VarChar(10)
+  frpos         Int
+  tknum         String?   @db.VarChar(10)
+  erdat         DateTime? @db.Date
+  lifnr         String?   @db.VarChar(10)
+  netwr         Decimal?  @db.Decimal(15, 2)
+  mwsbk         Decimal?  @db.Decimal(13, 2)
+  waers         String?   @db.VarChar(5)
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@id([frbnr, frpos])
+  @@map("raw_vfkk")
+}
+
+model RawVttk {
+  tknum         String    @id @db.VarChar(10)
+  shtyp         String?   @db.VarChar(4)
+  erdat         DateTime? @db.Date
+  ernam         String?   @db.VarChar(12)
+  vsart         String?   @db.VarChar(2)
+  route         String?   @db.VarChar(6)
+  tplst         String?   @db.VarChar(10)
+  sttrg         String?   @db.Char(1)
+  dtmeg         DateTime? @db.Date
+  dtmen         DateTime? @db.Date
+  dtdcl         DateTime? @db.Date
+  dtdce         DateTime? @db.Date
+  dtcom         DateTime? @db.Date
+  etl_run_id    String?   @db.VarChar(36)
+  etl_loaded_at DateTime  @default(now()) @db.Timestamp(6)
+  source_system String?   @default("SAP_ECC_PRD") @db.VarChar(20)
+
+  @@map("raw_vttk")
+}
+
+// ============================================================
+// RPT — Report / Snapshot Tables
+// ============================================================
+
+model RptDashboardSummary {
+  summary_date             DateTime  @id @db.Date
+  opening_balance          Decimal?  @db.Decimal(15, 2)
+  closing_balance_forecast Decimal?  @db.Decimal(15, 2)
+  total_inflow_12m         Decimal?  @db.Decimal(15, 2)
+  total_outflow_12m        Decimal?  @db.Decimal(15, 2)
+  min_balance_12m          Decimal?  @db.Decimal(15, 2)
+  min_balance_month        String?   @db.VarChar(7)
+  ar_total                 Decimal?  @db.Decimal(15, 2)
+  ap_total                 Decimal?  @db.Decimal(15, 2)
+  dso                      Decimal?  @db.Decimal(5, 1)
+  dpo                      Decimal?  @db.Decimal(5, 1)
+  dio                      Decimal?  @db.Decimal(5, 1)
+  refreshed_at             DateTime? @default(now()) @db.Timestamp(6)
+
+  @@map("rpt_dashboard_summary")
+}
+
+model RptLiquidityKpi {
+  kpi_date           DateTime  @db.Date
+  kpi_code           String    @db.VarChar(30)
+  kpi_value          Decimal?  @db.Decimal(15, 4)
+  threshold_warning  Decimal?  @db.Decimal(15, 4)
+  threshold_critical Decimal?  @db.Decimal(15, 4)
+  status             String?   @db.VarChar(20)
+  refreshed_at       DateTime? @default(now()) @db.Timestamp(6)
+
+  @@id([kpi_date, kpi_code])
+  @@map("rpt_liquidity_kpi")
+}
+
+model RptMonthlyMatrix {
+  matrix_id         BigInt    @id @default(autoincrement())
+  period_year_month String?   @db.VarChar(7)
+  cf_group          String?   @db.VarChar(20)
+  cf_category       String?   @db.VarChar(50)
+  direction         String?   @db.VarChar(10)
+  actual_amount     Decimal?  @db.Decimal(15, 2)
+  forecast_amount   Decimal?  @db.Decimal(15, 2)
+  budget_amount     Decimal?  @db.Decimal(15, 2)
+  variance_amount   Decimal?  @db.Decimal(15, 2)
+  scenario_code     String?   @db.VarChar(20)
+  refreshed_at      DateTime? @default(now()) @db.Timestamp(6)
+
+  @@map("rpt_monthly_matrix")
+}
+
+model RptWaterfallData {
+  waterfall_id  BigInt   @id @default(autoincrement())
+  scenario_code String?  @db.VarChar(20)
+  step_order    Int?
+  step_label    String?  @db.VarChar(100)
+  step_value    Decimal? @db.Decimal(15, 2)
+  step_type     String?  @db.VarChar(20)
+
+  @@map("rpt_waterfall_data")
+}
+
+// ============================================================
+// CFG — Configuration Tables (Step 8)
+// ============================================================
+
+/// Payment term configuration per partner (customer or vendor)
+model CfgPartnerPaymentConfig {
+  partner_no         String    @id @db.VarChar(10)
+  partner_type       String    @db.Char(1)           // C = Customer, V = Vendor
+  partner_name       String?   @db.VarChar(100)
+  billing_day        Int?      @default(0)            // 1-31: specific day; 0 = end-of-month
+  payment_term_days  Int?      @default(30)           // Net N days
+  trade_type         String?   @default("domestic") @db.VarChar(20) // domestic | fob | cif | lc | tt
+  transit_days       Int?      @default(0)            // additional days for international shipping
+  down_payment_pct   Decimal?  @default(0) @db.Decimal(5, 2)  // % down payment for LC/TT
+  usance_days        Int?      @default(0)            // LC usance period (days after BL)
+  round_to_eom       Boolean?  @default(false)        // round due date to end of month
+  incoterm           String?   @db.VarChar(3)         // FOB, CIF, CFR, EXW, etc.
+  currency           String?   @default("THB") @db.VarChar(5)
+  notes              String?                          // free-text notes
+  created_by         String?   @db.VarChar(50)
+  updated_by         String?   @db.VarChar(50)
+  created_at         DateTime? @default(now()) @db.Timestamp(6)
+  updated_at         DateTime? @default(now()) @db.Timestamp(6)
+
+  @@map("cfg_partner_payment_config")
+}
+
+/// Manual override for a single forecast document row
+model CfgCashflowOverride {
+  override_id      BigInt    @id @default(autoincrement())
+  source_cf_id     BigInt?                              // FK to cf_cashflow_forecast.cf_id
+  source_doc_no    String?   @db.VarChar(30)
+  partner_no       String?   @db.VarChar(10)
+  partner_name     String?   @db.VarChar(100)
+  cf_group         String?   @db.VarChar(20)
+  cf_category      String?   @db.VarChar(50)
+  scenario_code    String?   @default("BASE") @db.VarChar(20)
+  override_type    String    @db.VarChar(10)           // date | amount | both | cancel
+  original_date    DateTime? @db.Date
+  new_date         DateTime? @db.Date
+  original_amount  Decimal?  @db.Decimal(15, 2)
+  new_amount       Decimal?  @db.Decimal(15, 2)
+  reason           String                              // required reason text
+  created_by       String?   @default("system") @db.VarChar(50)
+  created_at       DateTime? @default(now()) @db.Timestamp(6)
+  is_active        Boolean?  @default(true)
+
+  @@map("cfg_cashflow_override")
+}
+

@@ -1,0 +1,28 @@
+{
+  "name": "@cashflow/database",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./src/generated/client/index.js",
+  "types": "./src/generated/client/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/generated/client/index.d.ts",
+      "require": "./src/generated/client/index.js",
+      "import": "./src/generated/client/index.js"
+    }
+  },
+  "scripts": {
+    "db:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "db:migrate": "prisma migrate dev",
+    "db:studio": "prisma studio",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@prisma/client": "5.11.0"
+  },
+  "devDependencies": {
+    "prisma": "5.11.0",
+    "typescript": "5.4.5"
+  }
+}

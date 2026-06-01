@@ -1,0 +1,170 @@
+# Prompt 5 of 5: Variance Analysis Module
+
+## Prerequisites
+- Prompt 1-4 ต้องเสร็จทั้งหมด
+- มีทั้ง Plan (Sales Forecast, Plancost) และ Actual (Jan-Apr 2026)
+
+## ภาพรวม
+Variance = หัวใจของการพัฒนา forecast
+- เปรียบเทียบ Actual (Jan-Apr) vs Forecast (Plan)
+- เห็นว่าผิดที่ไหน เพื่อปรับ forecast รอบถัดไป
+- Audience: CFO/MD ต้องการเห็น root cause
+
+4 หน้า: /variance/sales, /variance/production, /variance/cost, /variance/cashflow
+
+## ภาพรวม Variance Calculation
+Variance % = (Actual - Forecast) / Forecast × 100
+
+Categories:
+- Favorable (F): Revenue actual > forecast, Cost actual < forecast
+- Unfavorable (U): Revenue actual < forecast, Cost actual > forecast
+
+Threshold:
+- |Variance| < 3%: Acceptable (เขียว)
+- 3-7%: Caution (เหลือง)
+- > 7%: Significant (แดง)
+
+## Page 5.1: Sales Variance
+
+### Hero
+Sales Variance YTD (Jan-Apr 2026)
+Forecast: ฿1,156.8M | Actual: ฿1,094.5M | Variance: -฿62.3M (-5.39% 🟡)
+
+### Section 1: Waterfall — Variance by Driver
+Plan ฿1,156.8M
+   - Volume variance: -฿45.2M
+   - Price variance: -฿8.5M
+   - Mix variance: -฿6.8M
+   - FX variance: -฿2.4M
+   + Other: +฿0.6M
+= Actual ฿1,094.5M
+
+### Section 2: Variance by Product Family + Customer
+Table:
+- WJ: Plan ฿88.1M | Actual ฿95.2M | +฿7.1M (+8.1%) 🟢F
+- AW: Plan ฿852.0M | Actual ฿790.5M | -฿61.5M (-7.2%) 🔴U Significant
+- KA: Plan ฿3.5M | Actual ฿4.1M | +฿0.6M (+17%) 🟢F
+- CDU KKC: Plan ฿28.2M | Actual ฿25.4M | -฿2.8M (-9.9%) 🟡U Caution
+
+### Drill-down
+Click row → modal:
+- Plan vs Actual by customer (top 10)
+- Qty variance vs Price variance
+- Reasons (annotations)
+
+### Annotation System
+|Variance| > 5% → user เพิ่ม comment:
+- Reason: Demand shortfall / Customer cancellation / Production issue / Other
+- Free text note
+- Save → audit log
+
+## Page 5.2: Production Variance
+
+### KPIs
+- Plan Output: 280,000 → Actual: 268,500 (-4.1%)
+- Plan DL Hours: 65,000 → Actual: 67,200 (+3.4% overrun)
+- Plan Yield: 98% → Actual: 96.2% (-1.8 pp)
+
+### Breakdown
+- By Production Line
+- By Product Family
+- By Shift
+- Downtime (planned vs unplanned)
+
+### Visual
+- Stacked bar: Plan vs Actual side-by-side per month
+- Productivity index trend (units/DL-hour)
+- Yield trend with control limits (UCL/LCL)
+
+## Page 5.3: Cost Variance
+
+### Tabs
+- Tab 1: Material Cost Variance (price + usage)
+- Tab 2: Labor Cost Variance (rate + efficiency)
+- Tab 3: Overhead Variance (spending + volume)
+- Tab 4: Total Cost Bridge (waterfall plan → actual)
+
+### Example: Material
+Steel sheet (7009KWP886-29):
+  Plan: 20,000 KG × ฿35 = ฿700,000
+  Actual: 21,500 KG × ฿37 = ฿795,500
+  Variance: +฿95,500 (U)
+  
+  Decompose:
+    Price variance: (37-35) × 21,500 = +฿43,000 (vendor raised)
+    Usage variance: (21,500-20,000) × 35 = +฿52,500 (more usage)
+
+## Page 5.4: Cashflow Variance (สำคัญที่สุดสำหรับ CFO)
+
+### 3-way comparison
+Plan | Forecast | Actual | Variance
+
+Operating Activities:
+- Customer Collections: +฿850M | +฿845M | +฿812M | -฿38M (-4.5%) 🟡
+- Vendor Payments: -฿420M | -฿415M | -฿445M | -฿25M (-6.0%) 🟡
+- Salary & Wages: -฿180M | -฿180M | -฿182M | -฿2M (-1.1%) 🟢
+- Tax Payments: -฿65M | -฿65M | -฿68M | -฿3M (-4.6%) 🟢
+- Utility: -฿85M | -฿88M | -฿92M | -฿7M (-8.2%) 🔴
+─────────────────────────────────────────
+Total Operating: +฿100M | +฿97M | +฿25M | -฿75M (-75%) 🔴
+
+Investing:
+- Asset Purchase: -฿45M | -฿45M | -฿38M | +฿7M (+15%) 🟢
+
+Financing:
+- Loan Drawdown: +฿200M | +฿200M | +฿250M | +฿50M (+25%) ⚠ extra
+- Interest: -฿8.5M | -฿8.5M | -฿9.2M | -฿0.7M (-8.2%) 🟡
+═════════════════════════════════════════
+Net Cash Change: +฿246M | +฿243M | +฿227M | -฿19M (-7.7%) 🟡
+
+### Key Insights Panel
+- "Customer collections lagging 4.5% — DSO 65→68 days"
+- "Vendor payment +6% — Q1 procurement front-loaded"
+- "Utility +8% — energy price increase"
+- "Extra ฿50M loan drawdown — cover cash gap"
+
+### Forecast Accuracy Score
+Overall: 92.3% (good)
+By Category:
+- Salary & Wages: 99.2% Excellent
+- Customer Collections: 95.6% Good
+- Vendor Payments: 94.0% Good
+- Tax Payments: 95.4% Good
+- Utility: 91.8% Good
+- Asset Purchase: 85.0% Fair
+
+### Audit Trail Tab
+- Variance > 5% → user ต้อง annotate
+- Log: who, when, reason, notes
+- Export to PDF report
+
+## Page 5.5: Variance Summary Dashboard (Bonus)
+รวม 4 modules สำหรับ CFO review meeting:
+- 4 quadrants: Sales / Production / Cost / Cashflow variance
+- Top 5 variances ที่ต้อง action
+- Recommended actions (mock — AI suggested)
+
+## Acceptance Criteria
+- [ ] 4 pages ใช้ Plan vs Actual สอดคล้องกัน
+- [ ] Variance calculation ถูก (F/U, %, colors)
+- [ ] Waterfall decomposition (Volume/Price/Mix)
+- [ ] Annotation save (in-memory)
+- [ ] Threshold colors (3%, 7%)
+- [ ] 3-way comparison ที่ Cashflow
+- [ ] Forecast Accuracy คำนวณถูก
+- [ ] Drill-down ทุก variance row
+
+## Do NOT
+- ❌ เปลี่ยน Actual หลัง post (read-only)
+- ❌ ลบ annotations
+- ❌ Variance สำหรับเดือนยังไม่มี actual (May-Dec)
+
+## Final Integration Test
+1. Executive Dashboard → KPI overview
+2. Click Sales Variance card → /variance/sales
+3. Click AW variance row → drill-down
+4. ดู Cashflow Variance → linkage กับ Sales variance
+5. ไป Planning → Sales Forecast → ดูตัวเลข source
+6. ไป MRP → material requirement derive จาก forecast
+7. ไป FX Exposure → currency risk
+8. Cycle ครบ — ทุก module เชื่อมโยง

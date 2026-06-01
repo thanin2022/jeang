@@ -1,0 +1,145 @@
+// Mock product families for ABC Compressor Manufacturing Co., Ltd.
+
+export type ProductFamily = {
+  code: string;
+  name: string;
+  description: string;
+  market: 'Domestic' | 'Export' | 'Both';
+  category: 'Compressor' | 'Dryer' | 'Parts' | 'CDU' | 'MTO';
+  forecast2026Qty?: number;
+  forecast2026Value?: number; // THB
+  unitPriceTHB?: number;      // derived: forecast2026Value / forecast2026Qty
+};
+
+export const PRODUCT_FAMILIES: ProductFamily[] = [
+  {
+    code: 'WJ',
+    name: 'WJ Series',
+    description: 'Oil-injected rotary screw compressors, 7.5–37 kW range, industrial duty',
+    market: 'Both',
+    category: 'Compressor',
+    forecast2026Qty: 480,
+    forecast2026Value: 86_400_000,
+    unitPriceTHB: 180_000,
+  },
+  {
+    code: 'AW',
+    name: 'AW Series',
+    description: 'Scroll compressors for light industrial and commercial HVAC applications',
+    market: 'Domestic',
+    category: 'Compressor',
+    forecast2026Qty: 320,
+    forecast2026Value: 44_800_000,
+    unitPriceTHB: 140_000,
+  },
+  {
+    code: 'KA',
+    name: 'KA Series',
+    description: 'High-pressure piston compressors, 2-stage, 15–75 kW, for industrial gas applications',
+    market: 'Export',
+    category: 'Compressor',
+    forecast2026Qty: 210,
+    forecast2026Value: 63_000_000,
+    unitPriceTHB: 300_000,
+  },
+  {
+    code: 'CDU KKC',
+    name: 'CDU KKC Series',
+    description: 'Compressed air dryer unit with KKC refrigerant system, integrated cooling',
+    market: 'Both',
+    category: 'CDU',
+    forecast2026Qty: 150,
+    forecast2026Value: 22_500_000,
+    unitPriceTHB: 150_000,
+  },
+  {
+    code: 'CDU KPC',
+    name: 'CDU KPC Series',
+    description: 'Compressed air dryer unit with KPC heat exchanger, high-capacity industrial dryers',
+    market: 'Export',
+    category: 'CDU',
+    forecast2026Qty: 90,
+    forecast2026Value: 18_000_000,
+    unitPriceTHB: 200_000,
+  },
+  {
+    code: 'CB',
+    name: 'CB Series',
+    description: 'Belt-driven piston compressors, 2–15 kW, SME segment, portable and workshop use',
+    market: 'Domestic',
+    category: 'Compressor',
+    forecast2026Qty: 600,
+    forecast2026Value: 36_000_000,
+    unitPriceTHB: 60_000,
+  },
+  {
+    code: 'CQ',
+    name: 'CQ Series',
+    description: 'Variable speed drive screw compressors, 11–55 kW, energy-saving premium line',
+    market: 'Both',
+    category: 'Compressor',
+    forecast2026Qty: 260,
+    forecast2026Value: 78_000_000,
+    unitPriceTHB: 300_000,
+  },
+  {
+    code: 'CKV',
+    name: 'CKV Series',
+    description: 'Low-noise oil-free scroll compressors for food, pharma, and medical applications',
+    market: 'Export',
+    category: 'Compressor',
+    forecast2026Qty: 120,
+    forecast2026Value: 54_000_000,
+    unitPriceTHB: 450_000,
+  },
+  {
+    code: 'AE/AEL',
+    name: 'AE / AEL Series',
+    description: 'Electric refrigeration compressors, hermetic and semi-hermetic, 1–20 HP',
+    market: 'Both',
+    category: 'Compressor',
+    forecast2026Qty: 400,
+    forecast2026Value: 32_000_000,
+    unitPriceTHB: 80_000,
+  },
+  {
+    code: 'BA',
+    name: 'BA Series',
+    description: 'Air-cooled reciprocating compressors, 3–30 kW, for general manufacturing',
+    market: 'Domestic',
+    category: 'Compressor',
+    forecast2026Qty: 350,
+    forecast2026Value: 35_000_000,
+    unitPriceTHB: 100_000,
+  },
+  {
+    code: 'CA',
+    name: 'CA Series',
+    description: 'Centrifugal air compressors, 75–300 kW, for large-scale industrial plants',
+    market: 'Export',
+    category: 'Compressor',
+    forecast2026Qty: 45,
+    forecast2026Value: 67_500_000,
+    unitPriceTHB: 1_500_000,
+  },
+  {
+    code: 'Bristol J/B/A',
+    name: 'Bristol J/B/A Series',
+    description: 'Bristol-type reciprocating compressors (J, B, A variants) for OEM refrigeration',
+    market: 'Export',
+    category: 'Compressor',
+    forecast2026Qty: 800,
+    forecast2026Value: 40_000_000,
+    unitPriceTHB: 50_000,
+  },
+  {
+    code: 'MTO & Parts',
+    name: 'MTO & Spare Parts',
+    description: 'Make-to-order custom compressor assemblies and OEM spare parts supply',
+    market: 'Both',
+    category: 'MTO',
+    forecast2026Qty: undefined,
+    forecast2026Value: 28_000_000,
+    unitPriceTHB: undefined,
+  },
+];

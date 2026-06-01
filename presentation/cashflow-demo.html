@@ -1,0 +1,1407 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cashflow Intelligence Platform — Company 1000</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { font-family: 'Sarabun', sans-serif; box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: #0f172a; color: #f1f5f9; min-height: 100vh; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #1e293b; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    /* Cards */
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 0.75rem; }
+
+    /* Topbar */
+    .topbar { background: #0f172a; border-bottom: 1px solid #1e293b; position: sticky; top: 0; z-index: 40;
+      padding: 0.55rem 1.25rem; display: flex; align-items: center; justify-content: space-between; }
+
+    /* Nav */
+    .nav-link { padding: 0.35rem 0.85rem; border-radius: 0.45rem; font-size: 0.82rem; cursor: pointer;
+      transition: all 0.15s; color: #94a3b8; text-decoration: none; display: inline-block; }
+    .nav-link:hover { background: #1e293b; color: #f1f5f9; }
+    .nav-link.active { background: #1d4ed8; color: #fff; }
+
+    /* Pages */
+    .page { display: none; padding: 1.25rem 1.5rem; }
+    .page.active { display: block; }
+
+    /* KPI */
+    .kpi-card { background: #1e293b; border: 1px solid #334155; border-radius: 0.65rem;
+      padding: 0.9rem 1.1rem; }
+
+    /* Buttons */
+    .btn-group button { padding: 0.28rem 0.75rem; font-size: 0.78rem; border: 1px solid #334155; cursor: pointer;
+      transition: all 0.15s; }
+    .btn-group button:first-child { border-radius: 0.4rem 0 0 0.4rem; }
+    .btn-group button:last-child { border-radius: 0 0.4rem 0.4rem 0; }
+    .btn-group button.active { background: #1d4ed8; border-color: #2563eb; color: #fff; }
+    .btn-group button:not(.active) { background: #1e293b; color: #94a3b8; }
+
+    .scenario-btn { padding: 0.28rem 0.65rem; font-size: 0.75rem; border: 1px solid #334155;
+      border-radius: 0.35rem; cursor: pointer; transition: all 0.15s; }
+    .scenario-btn.active { border-color: #2563eb; background: #1d4ed8; color: #fff; }
+    .scenario-btn:not(.active) { background: #1e293b; color: #64748b; }
+    .scenario-btn.pessimistic.active { background: #7f1d1d; border-color: #dc2626; }
+    .scenario-btn.optimistic.active { background: #14532d; border-color: #16a34a; }
+
+    .period-nav { display: flex; align-items: center; gap: 0.4rem; }
+    .period-nav button { background: #1e293b; border: 1px solid #334155; color: #94a3b8;
+      padding: 0.25rem 0.55rem; border-radius: 0.35rem; cursor: pointer; font-size: 0.9rem; }
+    .period-nav button:hover { border-color: #3b82f6; color: #3b82f6; }
+
+    /* Tables */
+    table { border-collapse: collapse; width: 100%; }
+    th, td { padding: 0.4rem 0.6rem; font-size: 0.79rem; text-align: right; white-space: nowrap;
+      border-bottom: 1px solid #1e293b; }
+    th { font-weight: 600; color: #94a3b8; font-size: 0.72rem; text-transform: uppercase;
+      letter-spacing: 0.03em; background: #0f172a; }
+    td:first-child, th:first-child { text-align: left; }
+    .tbl-hdr th { position: sticky; top: 0; z-index: 5; }
+    .amount-cell { font-variant-numeric: tabular-nums; }
+    .total-row td { font-weight: 700; border-top: 2px solid #334155; background: #162032; }
+    .tree-row { cursor: pointer; transition: background 0.1s; }
+    .tree-row:hover { background: #1e3a5f; }
+    .group-row { background: #162032; font-weight: 600; }
+    .partner-row { background: #1a2942; }
+    .partner-row:hover { background: #1e3a5f; }
+    .highlight-col { background: rgba(59,130,246,0.09) !important; }
+    .chevron { display: inline-block; transition: transform 0.2s; font-size: 0.6rem; margin-right: 0.35rem; }
+    .chevron.open { transform: rotate(90deg); }
+
+    /* Colors */
+    .positive { color: #4ade80; }
+    .negative { color: #f87171; }
+    .text-muted { color: #64748b; }
+    .inflow { color: #4ade80; }
+    .outflow { color: #f87171; }
+
+    /* Modal */
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 50;
+      display: flex; align-items: center; justify-content: center; }
+    .modal { background: #1e293b; border: 1px solid #334155; border-radius: 0.75rem;
+      width: 92%; max-width: 860px; max-height: 88vh; overflow: hidden;
+      display: flex; flex-direction: column; }
+    .modal-header { padding: 1rem 1.25rem; border-bottom: 1px solid #334155; flex-shrink: 0; }
+    .modal-body { overflow-y: auto; flex: 1; padding: 1rem 1.25rem; }
+    .modal-footer { padding: 0.65rem 1.25rem; border-top: 1px solid #334155;
+      display: flex; justify-content: flex-end; gap: 0.5rem; flex-shrink: 0; }
+
+    /* Tabs */
+    .tab-bar { display: flex; border-bottom: 1px solid #334155; margin-top: 0.65rem; }
+    .tab-btn { padding: 0.4rem 0.9rem; font-size: 0.82rem; border-bottom: 2px solid transparent;
+      cursor: pointer; color: #64748b; transition: all 0.15s; background: none; border-top: none;
+      border-left: none; border-right: none; }
+    .tab-btn.active { border-bottom-color: #3b82f6; color: #93c5fd; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    /* Override form */
+    .override-row { display: none; }
+    .override-row.open { display: table-row; }
+    .badge-ov { background: #78350f; color: #fde68a; border-radius: 0.2rem;
+      padding: 0.05rem 0.35rem; font-size: 0.68rem; font-weight: 700; }
+    .cell-btn { opacity: 0; font-size: 0.68rem; padding: 0.1rem 0.35rem; border-radius: 0.2rem;
+      background: #1d4ed8; color: #fff; cursor: pointer; border: none; transition: opacity 0.15s; }
+    tr:hover .cell-btn { opacity: 1; }
+
+    /* Calc steps */
+    .calc-step { border-left: 3px solid #3b82f6; padding: 0.45rem 0.65rem; margin-bottom: 0.45rem;
+      background: #0f172a; border-radius: 0 0.3rem 0.3rem 0; }
+
+    /* Inputs */
+    input[type="text"], input[type="number"], input[type="date"], select {
+      background: #0f172a; border: 1px solid #334155; border-radius: 0.3rem;
+      color: #f1f5f9; padding: 0.28rem 0.45rem; font-size: 0.78rem; font-family: 'Sarabun', sans-serif; }
+    input:focus, select:focus { outline: none; border-color: #3b82f6; }
+
+    /* Configure table */
+    .cfg-table td input, .cfg-table td select { width: 100%; min-width: 50px; }
+
+    /* Toast */
+    #toast { position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 999;
+      background: #166534; color: #d1fae5; border-radius: 0.5rem;
+      padding: 0.65rem 1.1rem; font-size: 0.85rem; display: none;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.4); }
+    #toast.err { background: #7f1d1d; color: #fee2e2; }
+
+    /* Flash */
+    @keyframes flashG { 0% { background: #14532d; } 100% { background: transparent; } }
+    .flash-green { animation: flashG 1s ease-out; }
+
+    /* Lang */
+    .lang-btn { font-size: 0.73rem; padding: 0.18rem 0.55rem; border: 1px solid #334155;
+      border-radius: 0.3rem; cursor: pointer; background: #1e293b; color: #94a3b8; }
+    .lang-btn.active { border-color: #3b82f6; color: #3b82f6; }
+
+    /* Table scroll container */
+    .tbl-wrap { overflow-x: auto; }
+
+    /* Smaller page header */
+    .page-hdr { display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem; }
+  </style>
+</head>
+<body>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<!-- ═══════════════════════════════════════════════════════
+     TOPBAR
+═══════════════════════════════════════════════════════ -->
+<div class="topbar">
+  <div style="display:flex;align-items:center;gap:1.25rem;">
+    <span style="font-size:1.05rem;font-weight:700;color:#f1f5f9;letter-spacing:-0.01em;">
+      💰 Cashflow Platform
+    </span>
+    <nav style="display:flex;gap:0.2rem;">
+      <a class="nav-link active" onclick="navigate('dashboard')" id="nav-dashboard">🏠 Dashboard</a>
+      <a class="nav-link" onclick="navigate('cashflow')" id="nav-cashflow">📊 Cashflow</a>
+      <a class="nav-link" onclick="navigate('gl-forecast')" id="nav-gl-forecast">🔮 GL Forecast</a>
+      <a class="nav-link" onclick="navigate('gl-actual')" id="nav-gl-actual">📋 Actual</a>
+      <a class="nav-link" onclick="navigate('configure')" id="nav-configure">⚙️ Configure</a>
+    </nav>
+  </div>
+  <div style="display:flex;align-items:center;gap:0.75rem;">
+    <span style="font-size:0.73rem;color:#475569;">บริษัท 1000 จำกัด</span>
+    <button class="lang-btn active" onclick="setLang('th')" id="lang-th">TH</button>
+    <button class="lang-btn" onclick="setLang('en')" id="lang-en">EN</button>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     PAGE: DASHBOARD
+═══════════════════════════════════════════════════════ -->
+<div id="page-dashboard" class="page active">
+  <div style="margin-bottom:1rem;">
+    <h2 style="font-size:1.15rem;font-weight:700;color:#f1f5f9;">ภาพรวมกระแสเงินสด</h2>
+    <p style="font-size:0.78rem;color:#64748b;margin-top:0.1rem;">ข้อมูล ณ วันที่ 16 พฤษภาคม 2569 — ปีบัญชี 2569</p>
+  </div>
+
+  <!-- KPI Strip (5 cards) -->
+  <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:0.75rem;margin-bottom:1.1rem;">
+    <div class="kpi-card">
+      <div style="font-size:0.72rem;color:#64748b;margin-bottom:0.2rem;">เงินสดในมือ</div>
+      <div style="font-size:1.45rem;font-weight:700;color:#4ade80;">฿342.5M</div>
+      <div style="font-size:0.68rem;color:#475569;margin-top:0.15rem;">Cash Balance</div>
+    </div>
+    <div class="kpi-card">
+      <div style="font-size:0.72rem;color:#64748b;margin-bottom:0.2rem;">ลูกหนี้การค้า (AR)</div>
+      <div style="font-size:1.45rem;font-weight:700;color:#60a5fa;">฿215.8M</div>
+      <div style="font-size:0.68rem;color:#475569;margin-top:0.15rem;">Accounts Receivable</div>
+    </div>
+    <div class="kpi-card">
+      <div style="font-size:0.72rem;color:#64748b;margin-bottom:0.2rem;">เจ้าหนี้การค้า (AP)</div>
+      <div style="font-size:1.45rem;font-weight:700;color:#f87171;">฿142.3M</div>
+      <div style="font-size:0.68rem;color:#475569;margin-top:0.15rem;">Accounts Payable</div>
+    </div>
+    <div class="kpi-card">
+      <div style="font-size:0.72rem;color:#64748b;margin-bottom:0.2rem;">DSO</div>
+      <div style="font-size:1.45rem;font-weight:700;color:#facc15;">38 <span style="font-size:0.85rem;">วัน</span></div>
+      <div style="font-size:0.68rem;color:#475569;margin-top:0.15rem;">Days Sales Outstanding</div>
+    </div>
+    <div class="kpi-card">
+      <div style="font-size:0.72rem;color:#64748b;margin-bottom:0.2rem;">Net CF พ.ค. 2569</div>
+      <div style="font-size:1.45rem;font-weight:700;color:#4ade80;">฿+8.8M</div>
+      <div style="font-size:0.68rem;color:#475569;margin-top:0.15rem;">Net Cash Flow (MTD)</div>
+    </div>
+  </div>
+
+  <!-- Charts row -->
+  <div style="display:grid;grid-template-columns:1.1fr 0.9fr;gap:1rem;margin-bottom:1rem;">
+    <!-- Waterfall -->
+    <div class="card" style="padding:1rem;">
+      <h3 style="font-size:0.88rem;font-weight:600;margin-bottom:0.75rem;color:#e2e8f0;">
+        💧 Waterfall กระแสเงินสด CY2026 (ล้านบาท)
+      </h3>
+      <div style="height:230px;position:relative;">
+        <canvas id="waterfallChart"></canvas>
+      </div>
+    </div>
+    <!-- Monthly Net CF -->
+    <div class="card" style="padding:1rem;">
+      <h3 style="font-size:0.88rem;font-weight:600;margin-bottom:0.75rem;color:#e2e8f0;">
+        📈 Net CF รายเดือน 2569 (ล้านบาท)
+      </h3>
+      <div style="height:230px;position:relative;">
+        <canvas id="monthlyChart"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Summary matrix (6 months) -->
+  <div class="card" style="padding:1rem;">
+    <h3 style="font-size:0.88rem;font-weight:600;margin-bottom:0.75rem;color:#e2e8f0;">
+      สรุปกระแสเงินสด ม.ค. – มิ.ย. 2569 (ล้านบาท)
+    </h3>
+    <div class="tbl-wrap">
+      <table>
+        <thead class="tbl-hdr">
+          <tr>
+            <th style="min-width:160px;">หมวดหมู่</th>
+            <th>ม.ค.</th><th>ก.พ.</th><th>มี.ค.</th><th>เม.ย.</th>
+            <th style="background:rgba(59,130,246,0.12);">พ.ค.</th>
+            <th>มิ.ย.</th><th style="border-left:1px solid #334155;">รวม H1</th>
+          </tr>
+        </thead>
+        <tbody id="dash-matrix-body"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     PAGE: CASHFLOW MATRIX
+═══════════════════════════════════════════════════════ -->
+<div id="page-cashflow" class="page">
+  <div class="page-hdr">
+    <div>
+      <h2 style="font-size:1.15rem;font-weight:700;color:#f1f5f9;">📊 Cashflow Matrix</h2>
+      <p style="font-size:0.78rem;color:#64748b;margin-top:0.1rem;">สรุปกระแสเงินสดตามหมวดหมู่ GL Group</p>
+    </div>
+    <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+      <div class="btn-group" style="display:flex;">
+        <button id="cm-gran-month" class="active" onclick="setCMGranularity('month')">เดือน</button>
+        <button id="cm-gran-year" onclick="setCMGranularity('year')">ปี</button>
+      </div>
+      <div class="period-nav">
+        <button onclick="shiftCM(-1)">‹</button>
+        <span style="font-size:0.78rem;color:#94a3b8;" id="cm-period-label">ม.ค. 2569 – ธ.ค. 2569</span>
+        <button onclick="shiftCM(1)">›</button>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="overflow:hidden;">
+    <div class="tbl-wrap">
+      <table>
+        <thead class="tbl-hdr" id="cm-thead"></thead>
+        <tbody id="cm-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     PAGE: GL FORECAST
+═══════════════════════════════════════════════════════ -->
+<div id="page-gl-forecast" class="page">
+  <div class="page-hdr">
+    <div>
+      <h2 style="font-size:1.15rem;font-weight:700;color:#f1f5f9;">🔮 Cashflow GL — Forecast</h2>
+      <p style="font-size:0.78rem;color:#64748b;margin-top:0.1rem;">ประมาณการกระแสเงินสด แสดงตาม GL Group และคู่ค้า</p>
+    </div>
+    <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+      <div class="btn-group" style="display:flex;">
+        <button id="fc-gran-day" onclick="setGran('day','fc')">วัน</button>
+        <button id="fc-gran-month" class="active" onclick="setGran('month','fc')">เดือน</button>
+        <button id="fc-gran-year" onclick="setGran('year','fc')">ปี</button>
+      </div>
+      <div class="period-nav">
+        <button onclick="shiftGL(-1,'fc')">‹</button>
+        <span style="font-size:0.78rem;color:#94a3b8;" id="fc-period-lbl">พ.ค. 2569 – เม.ย. 2570</span>
+        <button onclick="shiftGL(1,'fc')">›</button>
+      </div>
+      <div style="display:flex;gap:0.3rem;">
+        <button class="scenario-btn pessimistic" id="fc-scen-PESSIMISTIC" onclick="setScenario('PESSIMISTIC')">PESSIMISTIC</button>
+        <button class="scenario-btn active" id="fc-scen-BASE" onclick="setScenario('BASE')">BASE</button>
+        <button class="scenario-btn optimistic" id="fc-scen-OPTIMISTIC" onclick="setScenario('OPTIMISTIC')">OPTIMISTIC</button>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="overflow:hidden;">
+    <div class="tbl-wrap">
+      <table>
+        <thead class="tbl-hdr" id="fc-thead"></thead>
+        <tbody id="fc-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     PAGE: GL ACTUAL
+═══════════════════════════════════════════════════════ -->
+<div id="page-gl-actual" class="page">
+  <div class="page-hdr">
+    <div>
+      <h2 style="font-size:1.15rem;font-weight:700;color:#f1f5f9;">📋 Cashflow Actual</h2>
+      <p style="font-size:0.78rem;color:#64748b;margin-top:0.1rem;">ข้อมูลจริง ม.ค. 2569 – ธ.ค. 2569</p>
+    </div>
+    <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;">
+      <div class="btn-group" style="display:flex;">
+        <button id="ac-gran-day" onclick="setGran('day','ac')">วัน</button>
+        <button id="ac-gran-month" class="active" onclick="setGran('month','ac')">เดือน</button>
+        <button id="ac-gran-year" onclick="setGran('year','ac')">ปี</button>
+      </div>
+      <div class="period-nav">
+        <button onclick="shiftGL(-1,'ac')">‹</button>
+        <span style="font-size:0.78rem;color:#94a3b8;" id="ac-period-lbl">ม.ค. 2569 – ธ.ค. 2569</span>
+        <button onclick="shiftGL(1,'ac')">›</button>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="overflow:hidden;">
+    <div class="tbl-wrap">
+      <table>
+        <thead class="tbl-hdr" id="ac-thead"></thead>
+        <tbody id="ac-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     PAGE: CONFIGURE
+═══════════════════════════════════════════════════════ -->
+<div id="page-configure" class="page">
+  <div style="margin-bottom:1rem;">
+    <h2 style="font-size:1.15rem;font-weight:700;color:#f1f5f9;">⚙️ กำหนดเงื่อนไขการชำระเงิน</h2>
+    <p style="font-size:0.78rem;color:#64748b;margin-top:0.1rem;">Payment Terms Configuration — แก้ไขเงื่อนไขของแต่ละคู่ค้า</p>
+  </div>
+  <div style="display:flex;border-bottom:1px solid #334155;margin-bottom:1rem;">
+    <button class="tab-btn active" onclick="setCfgTab('C')" id="cfg-tab-C">👤 ลูกค้า (Customer)</button>
+    <button class="tab-btn" onclick="setCfgTab('V')" id="cfg-tab-V">🏭 เจ้าหนี้ (Vendor)</button>
+  </div>
+  <div class="card" style="overflow:hidden;">
+    <div class="tbl-wrap">
+      <table class="cfg-table">
+        <thead class="tbl-hdr">
+          <tr>
+            <th style="text-align:left;">รหัส</th>
+            <th style="text-align:left;min-width:140px;">ชื่อคู่ค้า</th>
+            <th>วันวางบิล</th>
+            <th>เครดิต (วัน)</th>
+            <th>ประเภทการค้า</th>
+            <th>Transit</th>
+            <th>Down %</th>
+            <th>Usance</th>
+            <th>ปัดสิ้นเดือน</th>
+            <th>Incoterm</th>
+            <th>สกุลเงิน</th>
+            <th style="text-align:left;">หมายเหตุ</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="cfg-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════
+     DOCUMENT POPUP MODAL
+═══════════════════════════════════════════════════════ -->
+<div id="doc-modal" class="modal-backdrop" style="display:none;" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+        <div>
+          <h3 style="font-size:0.95rem;font-weight:700;" id="modal-title">รายละเอียดเอกสาร</h3>
+          <p style="font-size:0.75rem;color:#64748b;margin-top:0.1rem;" id="modal-subtitle"></p>
+        </div>
+        <button onclick="closeModal()" style="background:none;border:none;color:#64748b;font-size:1.1rem;cursor:pointer;padding:0.1rem 0.35rem;line-height:1;">✕</button>
+      </div>
+      <div class="tab-bar">
+        <button class="tab-btn active" onclick="setModalTab('docs')" id="mtab-docs">📋 รายการเอกสาร</button>
+        <button class="tab-btn" onclick="setModalTab('calc')" id="mtab-calc">🧮 การคำนวณ</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="tab-content active" id="mcont-docs">
+        <div class="tbl-wrap">
+          <table id="doc-tbl">
+            <thead>
+              <tr>
+                <th style="text-align:left;min-width:110px;">เลขที่เอกสาร</th>
+                <th style="text-align:left;">วันที่</th>
+                <th style="text-align:left;">GL Group</th>
+                <th style="text-align:left;">หมวดหมู่</th>
+                <th>จำนวนเงิน</th>
+                <th>สถานะ</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="doc-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="tab-content" id="mcont-calc">
+        <div id="calc-content"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button onclick="exportCSV()" style="background:#1e293b;border:1px solid #334155;color:#94a3b8;padding:0.38rem 0.85rem;border-radius:0.4rem;cursor:pointer;font-size:0.78rem;">📥 Export CSV</button>
+      <button onclick="closeModal()" style="background:#334155;border:none;color:#f1f5f9;padding:0.38rem 0.85rem;border-radius:0.4rem;cursor:pointer;font-size:0.78rem;">ปิด</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// MASTER DATA
+// ═══════════════════════════════════════════════════════
+
+const GL_GROUPS = [
+  { code:'CFOI1', th:'รับเงินจากลูกค้า',   en:'Customer Collections', dir:'IN',  color:'#22c55e' },
+  { code:'CFOI2', th:'รับเงินกู้ยืม',       en:'Loan Drawdown',        dir:'IN',  color:'#86efac' },
+  { code:'CFOI3', th:'รับเงินทุน',          en:'Capital Injection',    dir:'IN',  color:'#4ade80' },
+  { code:'CFOO1', th:'จ่ายเงินเจ้าหนี้',   en:'Vendor Payments',      dir:'OUT', color:'#ef4444' },
+  { code:'CFOO3', th:'เงินเดือนและค่าจ้าง', en:'Salary & Wages',       dir:'OUT', color:'#f97316' },
+  { code:'CFOO5', th:'จ่ายภาษี',            en:'Tax Payments',         dir:'OUT', color:'#fb923c' },
+  { code:'CFOO7', th:'ค่าสาธารณูปโภค',      en:'Overhead & Utilities', dir:'OUT', color:'#fca5a5' },
+];
+
+// Partners per GL group
+const GROUP_PARTNERS = {
+  CFOI1: ['C001','C002','C003','C004','C005'],
+  CFOI2: ['C006','C007'],
+  CFOI3: ['C008'],
+  CFOO1: ['V001','V002','V003','V004'],
+  CFOO3: ['V005','V006'],
+  CFOO5: ['V007'],
+  CFOO7: ['V008','V001'],
+};
+
+let CUSTOMERS = [
+  { no:'C001', name:'บจก.ไทยออโต้พาร์ท',           billing_day:5,  term:30, trade:'domestic', transit:0,  down:0,  usance:0,  eom:false, inco:'',    cur:'THB', note:'' },
+  { no:'C002', name:'ABC Electronics Co., Ltd.',    billing_day:0,  term:45, trade:'domestic', transit:0,  down:0,  usance:0,  eom:true,  inco:'',    cur:'THB', note:'' },
+  { no:'C003', name:'บจก.สยามพลาสติกอุตสาหกรรม',    billing_day:15, term:30, trade:'domestic', transit:0,  down:0,  usance:0,  eom:false, inco:'',    cur:'THB', note:'' },
+  { no:'C004', name:'Global Parts Thailand Ltd.',   billing_day:1,  term:60, trade:'fob',      transit:21, down:0,  usance:0,  eom:true,  inco:'FOB', cur:'USD', note:'' },
+  { no:'C005', name:'บจก.ยูโรเทค (ไทย)',            billing_day:0,  term:30, trade:'cif',      transit:28, down:0,  usance:0,  eom:false, inco:'CIF', cur:'EUR', note:'' },
+  { no:'C006', name:'บจก.อีสต์เวสต์เทรดดิ้ง',       billing_day:10, term:30, trade:'domestic', transit:0,  down:0,  usance:0,  eom:false, inco:'',    cur:'THB', note:'' },
+  { no:'C007', name:'Nippon Auto Parts (TH)',        billing_day:0,  term:90, trade:'lc',       transit:30, down:30, usance:60, eom:false, inco:'CIF', cur:'JPY', note:'' },
+  { no:'C008', name:'บจก.ไทยพาร์ทเนอร์กรุ๊ป',       billing_day:25, term:30, trade:'domestic', transit:0,  down:0,  usance:0,  eom:false, inco:'',    cur:'THB', note:'' },
+];
+
+let VENDORS = [
+  { no:'V001', name:'บจก.สตีลเวิร์คไทย',            billing_day:0,  term:30, trade:'domestic', transit:0,  down:0,  usance:0,  eom:true,  inco:'',    cur:'THB', note:'' },
+  { no:'V002', name:'Thai Chemical Supply Co.',     billing_day:15, term:45, trade:'domestic', transit:0,  down:0,  usance:0,  eom:false, inco:'',    cur:'THB', note:'' },
+  { no:'V003', name:'บจก.เอเชียอิเล็กทรอนิกส์',     billing_day:0,  term:60, trade:'tt',       transit:14, down:30, usance:0,  eom:false, inco:'FOB', cur:'USD', note:'' },
+  { no:'V004', name:'Precision Parts (TH) Ltd.',    billing_day:5,  term:30, trade:'domestic', transit:0,  down:0,  usance:0,  eom:false, inco:'',    cur:'THB', note:'' },
+  { no:'V005', name:'บจก.ไทยแพ็คเกจจิ้ง',           billing_day:0,  term:30, trade:'domestic', transit:0,  down:0,  usance:0,  eom:true,  inco:'',    cur:'THB', note:'' },
+  { no:'V006', name:'Korea Steel Industries Co.',   billing_day:0,  term:90, trade:'lc',       transit:21, down:20, usance:90, eom:false, inco:'CIF', cur:'USD', note:'' },
+  { no:'V007', name:'บจก.ออโต้ซัพพลายไทย',          billing_day:1,  term:45, trade:'domestic', transit:0,  down:0,  usance:0,  eom:false, inco:'',    cur:'THB', note:'' },
+  { no:'V008', name:'Shanghai Manufacturing Group', billing_day:0,  term:60, trade:'tt',       transit:18, down:30, usance:0,  eom:false, inco:'FOB', cur:'CNY', note:'' },
+];
+
+// ── Deterministic pseudo-random ──────────────────────
+function srand(seed) {
+  const x = Math.sin(Math.abs(seed) + 1) * 10000;
+  return x - Math.floor(x);
+}
+
+// Amount generator (returns value in millions of THB)
+function genAmt(groupCode, partnerIdx, periodIdx, scenario, isActual) {
+  const seed = (groupCode.charCodeAt(0) + groupCode.charCodeAt(groupCode.length-1)) * 31
+             + partnerIdx * 97 + periodIdx * 17 + (isActual ? 5003 : 2001);
+  const r = srand(seed);
+  const sm = scenario === 'PESSIMISTIC' ? 0.80 : scenario === 'OPTIMISTIC' ? 1.20 : 1.00;
+  let base = 0;
+  switch(groupCode) {
+    case 'CFOI1': base = 11 + r * 9;  break;  // 11-20M per partner/month
+    case 'CFOI2': base = (periodIdx % 5 === 2) ? 22 + r * 23 : 0; break; // irregular loan
+    case 'CFOI3': base = (periodIdx % 7 === 4) ? 55 + r * 45 : 0; break; // capital injection
+    case 'CFOO1': base = 8.5 + r * 7; break;  // 8.5-15.5M per partner/month
+    case 'CFOO3': base = 9 + r * 2;   break;  // 9-11M (salary: relatively stable)
+    case 'CFOO5': base = (periodIdx % 3 === 1) ? 13 + r * 5 : 0; break; // quarterly tax
+    case 'CFOO7': base = 1.8 + r * 2; break;  // 1.8-3.8M per partner/month
+    default:      base = 1 + r * 3;
+  }
+  if (isActual) {
+    // Actual data has seasonal variation
+    const seasonal = [0.88, 1.05, 0.95, 1.12, 1.08, 0.93, 1.02, 1.15, 0.97, 1.10, 1.05, 0.85];
+    base *= (seasonal[periodIdx % 12] || 1.0);
+  }
+  return Math.round(base * sm * 10) / 10;
+}
+
+// ── Calendar definitions ──────────────────────────────
+const MONTH_TH = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+const YEAR_TH_OFFSET = 543; // พ.ศ. = ค.ศ. + 543
+
+// Forecast: May 2026 – Apr 2027 (12 months)
+const FC_MONTHS = [
+  {label:'พ.ค.',y:2569,m:5},{label:'มิ.ย.',y:2569,m:6},{label:'ก.ค.',y:2569,m:7},{label:'ส.ค.',y:2569,m:8},
+  {label:'ก.ย.',y:2569,m:9},{label:'ต.ค.',y:2569,m:10},{label:'พ.ย.',y:2569,m:11},{label:'ธ.ค.',y:2569,m:12},
+  {label:'ม.ค.',y:2570,m:1},{label:'ก.พ.',y:2570,m:2},{label:'มี.ค.',y:2570,m:3},{label:'เม.ย.',y:2570,m:4},
+];
+
+// Actual: Jan 2026 – Dec 2026 (12 months)
+const AC_MONTHS = [
+  {label:'ม.ค.',y:2569,m:1},{label:'ก.พ.',y:2569,m:2},{label:'มี.ค.',y:2569,m:3},{label:'เม.ย.',y:2569,m:4},
+  {label:'พ.ค.',y:2569,m:5},{label:'มิ.ย.',y:2569,m:6},{label:'ก.ค.',y:2569,m:7},{label:'ส.ค.',y:2569,m:8},
+  {label:'ก.ย.',y:2569,m:9},{label:'ต.ค.',y:2569,m:10},{label:'พ.ย.',y:2569,m:11},{label:'ธ.ค.',y:2569,m:12},
+];
+
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+let currentPage = 'dashboard';
+let lang = 'th';
+let scenario = 'BASE';
+let expanded = {};      // tableId-groupCode → bool
+let cfgTab = 'C';
+let editingCfgIdx = null;
+let modalCtx = null;
+let currentDocs = [];
+window._overrides = [];
+
+const glState = {
+  fc: { gran: 'month', offset: 0 },
+  ac: { gran: 'month', offset: 0 },
+};
+const cmState = { gran: 'month', offset: 0 };
+
+// ═══════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════
+const ALL_PAGES = ['dashboard','cashflow','gl-forecast','gl-actual','configure'];
+
+function navigate(page) {
+  ALL_PAGES.forEach(p => {
+    document.getElementById('page-' + p).classList.toggle('active', p === page);
+    document.getElementById('nav-' + p).classList.toggle('active', p === page);
+  });
+  currentPage = page;
+  window.location.hash = page;
+  if (page === 'dashboard')   { renderDashboard(); }
+  if (page === 'cashflow')    { renderCM(); }
+  if (page === 'gl-forecast') { renderGL('fc'); }
+  if (page === 'gl-actual')   { renderGL('ac'); }
+  if (page === 'configure')   { renderCfg(); }
+}
+
+// ── Language ──────────────────────────────────────────
+function setLang(l) {
+  lang = l;
+  document.getElementById('lang-th').classList.toggle('active', l === 'th');
+  document.getElementById('lang-en').classList.toggle('active', l === 'en');
+  if (currentPage === 'gl-forecast') renderGL('fc');
+  if (currentPage === 'gl-actual')   renderGL('ac');
+  if (currentPage === 'cashflow')    renderCM();
+}
+
+// ═══════════════════════════════════════════════════════
+// FORMATTERS
+// ═══════════════════════════════════════════════════════
+function fmtN(n, d = 1) {
+  if (n === 0 || n === null || n === undefined) return '–';
+  const abs = Math.abs(n).toFixed(d);
+  const parts = abs.split('.');
+  parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return (n < 0 ? '-' : '') + parts.join('.');
+}
+function fmtM(n) { return fmtN(n, 1) + 'M'; }
+
+// ═══════════════════════════════════════════════════════
+// DASHBOARD
+// ═══════════════════════════════════════════════════════
+
+// Hard-coded but internally consistent summary data (ล้านบาท)
+// H1 2026: ม.ค. ก.พ. มี.ค. เม.ย. พ.ค. มิ.ย.
+const DASH_ROWS = [
+  { label_th:'รับเงินจากลูกค้า', label_en:'Customer Collections', vals:[72.4,68.3,75.2,81.5,78.6,73.4], dir:'IN' },
+  { label_th:'รับเงินกู้ยืม',     label_en:'Loan Drawdown',        vals:[0,0,45.0,0,0,0],               dir:'IN' },
+  { label_th:'จ่ายเงินเจ้าหนี้',  label_en:'Vendor Payments',      vals:[-42.5,-38.7,-51.2,-44.3,-43.8,-46.5], dir:'OUT' },
+  { label_th:'เงินเดือนและค่าจ้าง',label_en:'Salary & Wages',      vals:[-20.2,-20.2,-20.5,-20.8,-20.8,-20.5], dir:'OUT' },
+  { label_th:'จ่ายภาษี',          label_en:'Tax Payments',          vals:[-15.3,0,0,-16.2,0,0],          dir:'OUT' },
+  { label_th:'ค่าสาธารณูปโภค',    label_en:'Overhead & Utilities',  vals:[-5.2,-4.8,-5.5,-5.3,-5.2,-4.9], dir:'OUT' },
+];
+
+function renderDashboard() {
+  renderDashMatrix();
+  renderWaterfall();
+  renderMonthlyCF();
+}
+
+function renderDashMatrix() {
+  const tbody = document.getElementById('dash-matrix-body');
+  tbody.innerHTML = '';
+  let netVals = [0,0,0,0,0,0];
+
+  DASH_ROWS.forEach(row => {
+    const lbl = lang === 'th' ? row.label_th : row.label_en;
+    const total = row.vals.reduce((a,b)=>a+b,0);
+    row.vals.forEach((v,i)=>{ netVals[i] += v; });
+
+    let html = `<td style="color:#e2e8f0;">${lbl}</td>`;
+    row.vals.forEach((v,i) => {
+      const hlCol = i === 4 ? 'highlight-col ' : '';
+      const color = v > 0 ? '#4ade80' : v < 0 ? '#f87171' : '#64748b';
+      html += `<td class="${hlCol}amount-cell" style="color:${color}">${v === 0 ? '–' : fmtM(v)}</td>`;
+    });
+    const tc = total > 0 ? '#4ade80' : total < 0 ? '#f87171' : '#64748b';
+    html += `<td class="amount-cell" style="color:${tc};border-left:1px solid #334155;">${fmtM(total)}</td>`;
+    const tr = document.createElement('tr');
+    tr.innerHTML = html;
+    tbody.appendChild(tr);
+  });
+
+  // Net row
+  const netTotal = netVals.reduce((a,b)=>a+b,0);
+  const tr = document.createElement('tr');
+  tr.className = 'total-row';
+  let nhtml = `<td>กระแสเงินสดสุทธิ${lang==='en'?' (Net CF)':''}</td>`;
+  netVals.forEach((v,i) => {
+    const hlCol = i === 4 ? 'highlight-col ' : '';
+    const c = v > 0 ? '#4ade80' : v < 0 ? '#f87171' : '#64748b';
+    nhtml += `<td class="${hlCol}amount-cell" style="color:${c}">${fmtM(v)}</td>`;
+  });
+  const nc = netTotal > 0 ? '#4ade80' : netTotal < 0 ? '#f87171' : '#64748b';
+  nhtml += `<td class="amount-cell" style="color:${nc};border-left:1px solid #334155;">${fmtM(netTotal)}</td>`;
+  tr.innerHTML = nhtml;
+  tbody.appendChild(tr);
+}
+
+let wfChart = null, mfChart = null;
+
+function renderWaterfall() {
+  const canvas = document.getElementById('waterfallChart');
+  if (!canvas) return;
+  if (wfChart) { wfChart.destroy(); wfChart = null; }
+
+  // Annual CY2026 waterfall data (ล้านบาท)
+  const labels = ['ยอดต้นปี','รับลูกค้า','รับกู้ยืม','จ่ายเจ้าหนี้','เงินเดือน','ภาษี','สาธารณูปโภค','ยอดสิ้นปี'];
+  const raw    = [310, +875, +45, -558, -246, -68, -54, 304];
+  // raw[7] should equal 310+875+45-558-246-68-54 = 304 ✓
+
+  // Build floating bars [start,end]
+  let run = 0;
+  const floats = raw.map((v, i) => {
+    if (i === 0) { run = v; return [0, v]; }
+    if (i === raw.length - 1) { return [0, v]; }
+    const s = run, e = run + v;
+    run = e;
+    return [Math.min(s,e), Math.max(s,e)];
+  });
+  const bgColors = raw.map((v,i) => {
+    if (i === 0 || i === raw.length-1) return 'rgba(59,130,246,0.85)';
+    return v >= 0 ? 'rgba(34,197,94,0.85)' : 'rgba(239,68,68,0.85)';
+  });
+
+  wfChart = new Chart(canvas, {
+    type: 'bar',
+    data: { labels, datasets: [{ data: floats, backgroundColor: bgColors, borderRadius: 3, borderSkipped: false }] },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          callbacks: {
+            label: function(item) {
+              const v = raw[item.dataIndex];
+              return ' ' + (v >= 0 ? '+' : '') + v.toFixed(0) + 'M บาท';
+            }
+          }
+        }
+      },
+      scales: {
+        x: { ticks: { color:'#94a3b8', font:{ family:'Sarabun', size:11 } }, grid:{ color:'#1e293b' } },
+        y: {
+          min: 0,
+          ticks: { color:'#94a3b8', font:{ family:'Sarabun', size:11 }, callback: v => v + 'M' },
+          grid: { color:'#1e3a5f' }
+        }
+      }
+    }
+  });
+}
+
+function renderMonthlyCF() {
+  const canvas = document.getElementById('monthlyChart');
+  if (!canvas) return;
+  if (mfChart) { mfChart.destroy(); mfChart = null; }
+
+  const labels = MONTH_TH;
+  // Monthly net CF 2026 (ล้านบาท) — matches dash matrix H1 and extends to Dec
+  const vals = [-10.8, 4.6, 43.0, -4.8, 8.8, 1.5, 12.3, -8.5, 15.2, -3.8, 9.4, -4.2];
+
+  mfChart = new Chart(canvas, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{
+        label: 'Net CF (M)',
+        data: vals,
+        backgroundColor: vals.map(v => v >= 0 ? 'rgba(34,197,94,0.78)' : 'rgba(239,68,68,0.78)'),
+        borderRadius: 3,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: function(i) { return ' ' + (i.raw >= 0 ? '+' : '') + i.raw + 'M บาท'; } } }
+      },
+      scales: {
+        x: { ticks: { color:'#94a3b8', font:{ family:'Sarabun', size:11 } }, grid:{ color:'#1e293b' } },
+        y: {
+          ticks: { color:'#94a3b8', font:{ family:'Sarabun', size:11 }, callback: v => v + 'M' },
+          grid: { color:'#1e3a5f' }
+        }
+      }
+    }
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+// CASHFLOW MATRIX PAGE
+// ═══════════════════════════════════════════════════════
+function setCMGranularity(gran) {
+  cmState.gran = gran;
+  ['month','year'].forEach(g => {
+    const el = document.getElementById('cm-gran-' + g);
+    if (el) el.classList.toggle('active', g === gran);
+  });
+  renderCM();
+}
+function shiftCM(dir) { cmState.offset += dir; renderCM(); }
+
+function renderCM() {
+  const isYear = cmState.gran === 'year';
+  let months;
+  if (isYear) {
+    months = [{ label:'2569 (ทั้งปี)', y:2569, m:0 }];
+    document.getElementById('cm-period-label').textContent = 'ปี 2569';
+  } else {
+    const start = Math.max(0, Math.min(6, cmState.offset));
+    months = AC_MONTHS.slice(start, start + 6);
+    if (months.length) {
+      document.getElementById('cm-period-label').textContent =
+        `${months[0].label} ${months[0].y} – ${months[months.length-1].label} ${months[months.length-1].y}`;
+    }
+  }
+
+  // Build header
+  let hHtml = '<tr><th style="min-width:220px;text-align:left;">หมวดหมู่</th>';
+  months.forEach(m => { hHtml += `<th>${m.label}</th>`; });
+  hHtml += '<th style="border-left:1px solid #334155;">รวม</th></tr>';
+  document.getElementById('cm-thead').innerHTML = hHtml;
+
+  // Build rows
+  let bHtml = '';
+  const groupNetAmts = months.map(() => 0);
+
+  GL_GROUPS.forEach(grp => {
+    const partners = (GROUP_PARTNERS[grp.code] || []).map(pno => {
+      const list = grp.code.startsWith('CFOI') ? CUSTOMERS : VENDORS;
+      return list.find(p => p.no === pno);
+    }).filter(Boolean);
+
+    const grpAmts = months.map((_, mi) => {
+      const periodIdx = isYear ? -1 : mi + cmState.offset;
+      return partners.reduce((sum, p, pi) => {
+        if (isYear) {
+          // Sum all 12 months
+          let yr = 0;
+          for (let mm = 0; mm < 12; mm++) yr += genAmt(grp.code, pi, mm, 'BASE', true);
+          return sum + yr;
+        }
+        return sum + genAmt(grp.code, pi, periodIdx, 'BASE', true);
+      }, 0);
+    });
+    const grpTotal = grpAmts.reduce((a,b)=>a+b,0);
+    grpAmts.forEach((v,i) => { groupNetAmts[i] += grp.dir === 'IN' ? v : -v; });
+
+    const dirCol = grp.dir === 'IN' ? '#4ade80' : '#f87171';
+    const grpLabel = lang === 'th' ? grp.th : grp.en;
+    bHtml += `<tr class="group-row"><td style="padding-left:0.75rem;color:${dirCol}">${grpLabel}<span style="color:#475569;font-size:0.7rem;margin-left:0.4rem;">${grp.code}</span></td>`;
+    grpAmts.forEach(v => {
+      const c = v > 0 ? dirCol : '#64748b';
+      bHtml += `<td class="amount-cell" style="color:${c}">${v ? fmtM(v) : '–'}</td>`;
+    });
+    const tc = grpTotal > 0 ? dirCol : '#64748b';
+    bHtml += `<td class="amount-cell" style="color:${tc};border-left:1px solid #334155;">${fmtM(grpTotal)}</td></tr>`;
+  });
+
+  // Net row
+  const netTotal = groupNetAmts.reduce((a,b)=>a+b,0);
+  bHtml += `<tr class="total-row"><td style="padding-left:0.75rem;">กระแสเงินสดสุทธิ</td>`;
+  groupNetAmts.forEach(v => {
+    const c = v > 0 ? '#4ade80' : v < 0 ? '#f87171' : '#64748b';
+    bHtml += `<td class="amount-cell" style="color:${c}">${fmtM(v)}</td>`;
+  });
+  const nc = netTotal > 0 ? '#4ade80' : netTotal < 0 ? '#f87171' : '#64748b';
+  bHtml += `<td class="amount-cell" style="color:${nc};border-left:1px solid #334155;">${fmtM(netTotal)}</td></tr>`;
+
+  document.getElementById('cm-tbody').innerHTML = bHtml;
+}
+
+// ═══════════════════════════════════════════════════════
+// GL TABLE (FORECAST & ACTUAL)
+// ═══════════════════════════════════════════════════════
+function setGran(gran, tbl) {
+  glState[tbl].gran = gran;
+  const prefix = tbl === 'fc' ? 'fc' : 'ac';
+  ['day','month','year'].forEach(g => {
+    const el = document.getElementById(prefix + '-gran-' + g);
+    if (el) el.classList.toggle('active', g === gran);
+  });
+  renderGL(tbl);
+}
+
+function setScenario(s) {
+  scenario = s;
+  ['PESSIMISTIC','BASE','OPTIMISTIC'].forEach(sc => {
+    const el = document.getElementById('fc-scen-' + sc);
+    if (el) el.classList.toggle('active', sc === s);
+  });
+  renderGL('fc');
+}
+
+function shiftGL(dir, tbl) { glState[tbl].offset += dir; renderGL(tbl); }
+
+function getGLMonths(tbl) {
+  const st = glState[tbl];
+  const base = tbl === 'fc' ? FC_MONTHS : AC_MONTHS;
+
+  if (st.gran === 'year') {
+    const y = tbl === 'fc' ? 2569 : 2569;
+    return [{ label: y + ' (ทั้งปี)', y, m: 0, isYear: true }];
+  }
+  if (st.gran === 'day') {
+    // Show first ~10 days of the current offset month
+    const mIdx = Math.max(0, Math.min(base.length-1, Math.abs(st.offset) % base.length));
+    const m = base[mIdx];
+    return Array.from({length:10},(_,i) => ({ label:`${i+1} ${m.label}`, y:m.y, m:m.m, day:i+1 }));
+  }
+  // Month view
+  const start = Math.max(0, Math.min(base.length-6, st.offset));
+  const slice = base.slice(start, start+6);
+  const lbl = document.getElementById(tbl + '-period-lbl');
+  if (lbl && slice.length) {
+    lbl.textContent = `${slice[0].label} ${slice[0].y} – ${slice[slice.length-1].label} ${slice[slice.length-1].y}`;
+  }
+  return slice;
+}
+
+function renderGL(tbl) {
+  const months = getGLMonths(tbl);
+  const isAc   = tbl === 'ac';
+  const scen   = isAc ? 'BASE' : scenario;
+
+  // Header
+  const thead = document.getElementById(tbl + '-thead');
+  let hHtml = '<tr><th style="min-width:230px;text-align:left;">GL Group / คู่ค้า</th>';
+  months.forEach((m, mi) => {
+    const hl = !isAc && mi === 0 ? 'highlight-col ' : '';
+    hHtml += `<th class="${hl}">${m.label}${m.y && !m.day ? ' '+m.y : ''}</th>`;
+  });
+  hHtml += '<th style="border-left:1px solid #334155;">รวม</th></tr>';
+  thead.innerHTML = hHtml;
+
+  // Body
+  let bHtml = '';
+  const netAmts = months.map(() => 0);
+
+  GL_GROUPS.forEach(grp => {
+    const partners = (GROUP_PARTNERS[grp.code] || []).map(pno => {
+      const list = grp.code.startsWith('CFOI') ? CUSTOMERS : VENDORS;
+      return list.find(p => p.no === pno);
+    }).filter(Boolean);
+
+    const isExp = !!expanded[tbl + '-' + grp.code];
+
+    const grpAmts = months.map((_, mi) => {
+      const pidx = months[mi].isYear ? -99 : mi + (glState[tbl].gran==='month' ? glState[tbl].offset : 0);
+      return partners.reduce((sum, _, pi) => {
+        if (months[mi].isYear) {
+          let yr = 0;
+          for (let mm=0;mm<12;mm++) yr += genAmt(grp.code, pi, mm, scen, isAc);
+          return sum + yr;
+        }
+        return sum + genAmt(grp.code, pi, pidx >= 0 ? pidx : mi, scen, isAc);
+      }, 0);
+    });
+    const grpTotal = grpAmts.reduce((a,b)=>a+b,0);
+    grpAmts.forEach((v,i) => { netAmts[i] += grp.dir === 'IN' ? v : -v; });
+
+    const dirCol = grp.dir === 'IN' ? '#4ade80' : '#f87171';
+    const grpLabel = lang === 'th' ? grp.th : grp.en;
+    const chev = `<span class="chevron${isExp?' open':''}">▶</span>`;
+
+    bHtml += `<tr class="tree-row group-row" onclick="toggleExpand('${tbl}','${grp.code}')">
+      <td style="padding-left:0.65rem;">${chev}<span style="color:${dirCol}">${grpLabel}</span>
+        <span style="color:#475569;font-size:0.68rem;margin-left:0.35rem;">${grp.code}</span></td>`;
+    grpAmts.forEach((v,mi) => {
+      const hl = !isAc && mi===0 ? 'highlight-col ' : '';
+      const c = v > 0 ? dirCol : '#64748b';
+      bHtml += `<td class="${hl}amount-cell" style="color:${c}">${v ? fmtM(v) : '–'}</td>`;
+    });
+    const tc = grpTotal > 0 ? dirCol : '#64748b';
+    bHtml += `<td class="amount-cell" style="color:${tc};border-left:1px solid #334155;font-weight:700;">${fmtM(grpTotal)}</td></tr>`;
+
+    if (isExp) {
+      partners.forEach((partner, pi) => {
+        const ptAmts = months.map((_, mi) => {
+          const pidx = months[mi].isYear ? -99 : mi + (glState[tbl].gran==='month' ? glState[tbl].offset : 0);
+          if (months[mi].isYear) {
+            let yr = 0;
+            for (let mm=0;mm<12;mm++) yr += genAmt(grp.code, pi, mm, scen, isAc);
+            return yr;
+          }
+          return genAmt(grp.code, pi, pidx >= 0 ? pidx : mi, scen, isAc);
+        });
+        const ptTotal = ptAmts.reduce((a,b)=>a+b,0);
+        const ptCol = grp.dir === 'IN' ? '#86efac' : '#fca5a5';
+
+        bHtml += `<tr class="tree-row partner-row">
+          <td style="padding-left:2.25rem;color:#cbd5e1;font-weight:400;">
+            <span style="color:#475569;margin-right:0.3rem;">└</span>${partner.name}
+            <span style="font-size:0.68rem;color:#475569;margin-left:0.3rem;">${partner.no}</span></td>`;
+        ptAmts.forEach((v,mi) => {
+          const hl = !isAc && mi===0 ? 'highlight-col ' : '';
+          bHtml += `<td class="${hl}amount-cell" style="position:relative;">
+            <span style="color:${ptCol}">${v ? fmtM(v) : '–'}</span>
+            ${!isAc ? `<button class="cell-btn" onclick="openModal(event,'${grp.code}','${partner.no}','${escHtml(partner.name)}',${mi},'${months[mi]?.label||''}')">📄</button>` : ''}
+          </td>`;
+        });
+        bHtml += `<td class="amount-cell" style="color:${ptCol};border-left:1px solid #334155;">${fmtM(ptTotal)}</td></tr>`;
+      });
+    }
+  });
+
+  // Net CF row
+  const netTotal = netAmts.reduce((a,b)=>a+b,0);
+  bHtml += `<tr class="total-row"><td style="padding-left:0.65rem;">กระแสเงินสดสุทธิ${lang==='en'?' (Net CF)':''}</td>`;
+  netAmts.forEach((v,mi) => {
+    const hl = !isAc && mi===0 ? 'highlight-col ' : '';
+    const c = v>0?'#4ade80':v<0?'#f87171':'#64748b';
+    bHtml += `<td class="${hl}amount-cell" style="color:${c}">${fmtM(v)}</td>`;
+  });
+  const nc = netTotal>0?'#4ade80':netTotal<0?'#f87171':'#64748b';
+  bHtml += `<td class="amount-cell" style="color:${nc};border-left:1px solid #334155;">${fmtM(netTotal)}</td></tr>`;
+
+  document.getElementById(tbl + '-tbody').innerHTML = bHtml;
+}
+
+function toggleExpand(tbl, code) {
+  const key = tbl + '-' + code;
+  expanded[key] = !expanded[key];
+  renderGL(tbl);
+}
+
+function escHtml(str) { return str.replace(/'/g, "\\'").replace(/"/g, '&quot;'); }
+
+// ═══════════════════════════════════════════════════════
+// DOCUMENT POPUP
+// ═══════════════════════════════════════════════════════
+function openModal(evt, groupCode, partnerNo, partnerName, mIdx, mLabel) {
+  evt.stopPropagation();
+  const grp = GL_GROUPS.find(g => g.code === groupCode);
+  modalCtx = { groupCode, partnerNo, partnerName, mIdx, mLabel, grp };
+
+  document.getElementById('modal-title').textContent = lang==='th' ? 'รายละเอียดเอกสาร' : 'Document Details';
+  document.getElementById('modal-subtitle').textContent = `${partnerName} (${partnerNo}) — ${mLabel} 2569`;
+  setModalTab('docs');
+  renderDocTable();
+  renderCalc();
+  document.getElementById('doc-modal').style.display = 'flex';
+}
+
+function genDocs(groupCode, partnerNo, mIdx, mLabel) {
+  const grp = GL_GROUPS.find(g => g.code === groupCode);
+  const isIn = grp.dir === 'IN';
+  const count = 4 + (mIdx % 5);
+  const docs = [];
+  const catsIn  = ['รับชำระหนี้ AR','รับโอนเงิน','รับ LC','รับ TT Wire'];
+  const catsOut = ['จ่ายชำระ AP','จ่ายค่าจ้าง','จ่ายภาษีมูลค่าเพิ่ม','จ่าย TT Wire'];
+
+  for (let i = 0; i < count; i++) {
+    const seed = groupCode.charCodeAt(0)*41 + partnerNo.charCodeAt(0)*17 + mIdx*5 + i*3 + 7001;
+    const r = srand(seed);
+    const day = 1 + Math.floor(r * 28);
+    const amt = Math.round((2.5 + r * 10) * 10) / 10;
+    const docNum = 'BK' + String(1000000 + Math.abs(Math.floor(seed * 137)) % 8999999).slice(0,7);
+    const catArr = isIn ? catsIn : catsOut;
+    const cat = catArr[Math.floor(r * catArr.length)];
+    const dayStr = day < 10 ? '0'+day : ''+day;
+    const monNum = mIdx + 5; // May=5 offset
+    const monStr = monNum < 10 ? '0'+monNum : ''+monNum;
+    docs.push({ docNo:docNum, date:`${dayStr}/${monStr}/2569`, group:groupCode, cat, amt, isIn, overridden:false, cancelled:false });
+  }
+  return docs;
+}
+
+function renderDocTable() {
+  const ctx = modalCtx;
+  currentDocs = genDocs(ctx.groupCode, ctx.partnerNo, ctx.mIdx, ctx.mLabel);
+
+  // Apply saved overrides
+  window._overrides.forEach(ov => {
+    if (ov.groupCode===ctx.groupCode && ov.partnerNo===ctx.partnerNo && ov.mIdx===ctx.mIdx) {
+      const doc = currentDocs.find(d => d.docNo === ov.docNo);
+      if (doc) {
+        doc.overridden = true;
+        if (ov.type === 'cancel') { doc.cancelled = true; }
+        else {
+          if (ov.newAmt) doc.amt = parseFloat(ov.newAmt);
+          if (ov.newDate) doc.date = ov.newDate;
+        }
+      }
+    }
+  });
+
+  const tbody = document.getElementById('doc-tbody');
+  tbody.innerHTML = '';
+
+  currentDocs.forEach((doc, idx) => {
+    const col = doc.isIn ? '#4ade80' : '#f87171';
+    const amtDisp = doc.cancelled
+      ? '<s style="color:#64748b;">ยกเลิก</s>'
+      : `<span style="color:${col}">${fmtM(doc.amt)}</span>`;
+    const badge = doc.overridden ? '<span class="badge-ov">ปรับแล้ว</span> ' : '';
+    const editBtn = !doc.cancelled
+      ? `<button class="cell-btn" style="opacity:1;" onclick="toggleOvrForm(${idx})">✏️</button>`
+      : '';
+
+    const tr = document.createElement('tr');
+    tr.id = 'drow-' + idx;
+    tr.innerHTML = `
+      <td style="text-align:left;font-family:monospace;font-size:0.73rem;">${doc.docNo}</td>
+      <td style="text-align:left;">${doc.date}</td>
+      <td style="text-align:left;"><span style="font-size:0.69rem;color:#475569;">${doc.group}</span></td>
+      <td style="text-align:left;">${doc.cat}</td>
+      <td class="amount-cell">${amtDisp}</td>
+      <td>${badge}</td>
+      <td style="text-align:center;">${editBtn}</td>`;
+    tbody.appendChild(tr);
+
+    // Override form row (hidden by default)
+    const formTr = document.createElement('tr');
+    formTr.id = 'oform-' + idx;
+    formTr.className = 'override-row';
+    formTr.innerHTML = `
+      <td colspan="7" style="background:#0f172a;padding:0.7rem 0.9rem;">
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;gap:0.5rem;align-items:end;">
+          <div>
+            <div style="font-size:0.69rem;color:#64748b;margin-bottom:0.2rem;">ประเภทการปรับ</div>
+            <select id="ot-${idx}" onchange="handleOtChange(${idx})" style="width:100%">
+              <option value="amount">ปรับจำนวนเงิน</option>
+              <option value="date">ปรับวันที่</option>
+              <option value="both">ปรับทั้งคู่</option>
+              <option value="cancel">ยกเลิก</option>
+            </select>
+          </div>
+          <div id="od-wrap-${idx}">
+            <div style="font-size:0.69rem;color:#64748b;margin-bottom:0.2rem;">วันที่ใหม่</div>
+            <input type="date" id="od-${idx}" style="width:100%;" />
+          </div>
+          <div id="oa-wrap-${idx}">
+            <div style="font-size:0.69rem;color:#64748b;margin-bottom:0.2rem;">จำนวนเงินใหม่ (M)</div>
+            <input type="number" id="oa-${idx}" step="0.1" placeholder="${doc.amt}" style="width:100%;" />
+          </div>
+          <div>
+            <div style="font-size:0.69rem;color:#64748b;margin-bottom:0.2rem;">เหตุผล *</div>
+            <input type="text" id="or-${idx}" placeholder="ระบุเหตุผล (บังคับ)..." style="width:100%;" />
+          </div>
+          <div style="display:flex;gap:0.3rem;">
+            <button onclick="saveOvr(${idx},'${doc.docNo}')" style="background:#16a34a;border:none;color:#fff;padding:0.32rem 0.65rem;border-radius:0.3rem;cursor:pointer;font-size:0.78rem;">✓</button>
+            <button onclick="cancelOvr(${idx})" style="background:#374151;border:none;color:#fff;padding:0.32rem 0.65rem;border-radius:0.3rem;cursor:pointer;font-size:0.78rem;">✕</button>
+          </div>
+        </div>
+        <div style="opacity:0.6;display:none;" id="od-date-hint-${idx}">
+          <span style="font-size:0.68rem;color:#64748b;">วันที่เดิม: ${doc.date}</span>
+        </div>
+      </td>`;
+    tbody.appendChild(formTr);
+  });
+
+  // Total
+  const active = currentDocs.filter(d => !d.cancelled);
+  const total = active.reduce((s,d) => s+d.amt, 0);
+  const ttr = document.createElement('tr');
+  ttr.className = 'total-row';
+  const tc = currentDocs[0]?.isIn ? '#4ade80' : '#f87171';
+  ttr.innerHTML = `<td colspan="4" style="text-align:right;">รวม ${active.length} รายการ</td>
+    <td class="amount-cell" style="color:${tc}">${fmtM(total)}</td><td colspan="2"></td>`;
+  tbody.appendChild(ttr);
+}
+
+function handleOtChange(idx) {
+  const t = document.getElementById('ot-' + idx).value;
+  const dw = document.getElementById('od-wrap-' + idx);
+  const aw = document.getElementById('oa-wrap-' + idx);
+  dw.style.opacity = (t === 'date' || t === 'both') ? '1' : '0.3';
+  aw.style.opacity = (t === 'amount' || t === 'both') ? '1' : '0.3';
+}
+
+function toggleOvrForm(idx) {
+  document.querySelectorAll('.override-row').forEach(r => r.classList.remove('open'));
+  document.getElementById('oform-' + idx).classList.add('open');
+}
+
+function cancelOvr(idx) {
+  document.getElementById('oform-' + idx).classList.remove('open');
+}
+
+function saveOvr(idx, docNo) {
+  const reason = (document.getElementById('or-' + idx)?.value || '').trim();
+  if (!reason || reason.length < 3) { showToast('กรุณาระบุเหตุผล (อย่างน้อย 3 ตัวอักษร)', true); return; }
+  const type    = document.getElementById('ot-' + idx)?.value;
+  const newDate = document.getElementById('od-' + idx)?.value;
+  const newAmt  = document.getElementById('oa-' + idx)?.value;
+  const ctx = modalCtx;
+
+  window._overrides.push({
+    docNo, groupCode:ctx.groupCode, partnerNo:ctx.partnerNo, partnerName:ctx.partnerName,
+    mIdx:ctx.mIdx, mLabel:ctx.mLabel, type, newDate, newAmt, reason, savedAt: new Date().toISOString()
+  });
+
+  showToast('บันทึกการปรับแล้ว ✓');
+  renderDocTable();
+}
+
+function renderCalc() {
+  const ctx = modalCtx;
+  const partner = [...CUSTOMERS, ...VENDORS].find(p => p.no === ctx.partnerNo);
+  if (!partner) { document.getElementById('calc-content').innerHTML = '<p style="color:#64748b;">ไม่พบข้อมูลคู่ค้า</p>'; return; }
+
+  const tradeMap = { domestic:'ในประเทศ', fob:'FOB', cif:'CIF', lc:'L/C', tt:'T/T Wire' };
+  const grp = ctx.grp;
+  const isIn = grp.dir === 'IN';
+  const verb = isIn ? 'รับ' : 'จ่าย';
+
+  const infoCards = [
+    ['ประเภทการค้า', tradeMap[partner.trade] || partner.trade],
+    ['เครดิต', `${partner.term} วัน`],
+    ['สกุลเงิน', partner.cur],
+    partner.billing_day ? ['วันวางบิล', `ทุกวันที่ ${partner.billing_day}`] : null,
+    partner.transit ? ['Transit', `${partner.transit} วัน`] : null,
+    partner.down ? ['Down Payment', `${partner.down}%`] : null,
+    partner.usance ? ['Usance', `${partner.usance} วัน`] : null,
+    partner.inco ? ['Incoterm', partner.inco] : null,
+    ['ปัดสิ้นเดือน', partner.eom ? '✓ ใช้งาน' : '✗ ไม่ใช้'],
+  ].filter(Boolean);
+
+  const steps = [
+    { s:'1', label:'วันที่ออกเอกสาร', desc: `Invoice / ใบวางบิล${partner.billing_day ? ` (ทุกวันที่ ${partner.billing_day} ของเดือน)` : ''}` },
+    { s:'2', label:'Transit (ระยะทาง)', desc: partner.transit ? `+ ${partner.transit} วัน (${partner.trade.toUpperCase()})` : 'ไม่มี Transit — การค้าในประเทศ' },
+    { s:'3', label:`วัน${isIn?'รับ':'ส่ง'}สินค้า`, desc: `= วันเอกสาร + ${partner.transit} วัน Transit` },
+    { s:'4', label:'Payment Credit Term', desc: `+ ${partner.term} วัน` },
+    ...(partner.down ? [{ s:'5', label:'Down Payment', desc:`${partner.down}% ${verb}ล่วงหน้า — ส่วนที่เหลือมี Usance ${partner.usance} วัน` }] : []),
+    ...(partner.eom  ? [{ s:String((partner.down?6:5)), label:'ปัดสิ้นเดือน', desc:'ปรับวันชำระเป็นวันสุดท้ายของเดือน' }] : []),
+    { s:'✓', label:`วัน${verb}เงิน (Expected)`, desc:`= GL ${grp.code} — ${isIn ? 'กระแสเงินเข้า' : 'กระแสเงินออก'}` },
+  ];
+
+  document.getElementById('calc-content').innerHTML = `
+    <div style="margin-bottom:1rem;">
+      <h4 style="font-size:0.82rem;font-weight:600;color:#94a3b8;margin-bottom:0.5rem;">
+        เงื่อนไขการชำระเงิน — ${partner.name}
+      </h4>
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:0.4rem;margin-bottom:0.75rem;">
+        ${infoCards.map(([k,v]) => `
+          <div style="background:#0f172a;padding:0.45rem 0.65rem;border-radius:0.3rem;">
+            <div style="font-size:0.68rem;color:#64748b;">${k}</div>
+            <div style="font-size:0.82rem;font-weight:600;">${v}</div>
+          </div>`).join('')}
+      </div>
+    </div>
+    <div>
+      <h4 style="font-size:0.82rem;font-weight:600;color:#94a3b8;margin-bottom:0.5rem;">ขั้นตอนการคำนวณวันชำระ</h4>
+      ${steps.map(st => `
+        <div class="calc-step">
+          <div style="font-size:0.73rem;font-weight:600;color:#60a5fa;">ขั้นที่ ${st.s}: ${st.label}</div>
+          <div style="font-size:0.77rem;color:#cbd5e1;margin-top:0.12rem;">${st.desc}</div>
+        </div>`).join('')}
+    </div>
+    ${(partner.trade === 'lc' || partner.trade === 'tt') ? `
+      <div style="background:#78350f20;border:1px solid #92400e;border-radius:0.4rem;padding:0.65rem 0.85rem;margin-top:0.75rem;">
+        <p style="font-size:0.75rem;color:#fde68a;font-weight:600;margin-bottom:0.2rem;">⚠️ International Trade</p>
+        <p style="font-size:0.73rem;color:#fef3c7;">
+          ${partner.trade === 'lc'
+            ? `L/C: Down payment ${partner.down}% ชำระล่วงหน้า — ส่วนที่เหลือ (${100-partner.down}%) ชำระหลัง Usance ${partner.usance} วันนับจากวันที่ B/L`
+            : `T/T Wire: Down payment ${partner.down}% ชำระก่อนส่ง — ส่วนที่เหลือชำระหลังรับเอกสาร + Transit ${partner.transit} วัน`}
+        </p>
+      </div>` : ''}
+  `;
+}
+
+function setModalTab(tab) {
+  ['docs','calc'].forEach(t => {
+    document.getElementById('mtab-' + t).classList.toggle('active', t === tab);
+    document.getElementById('mcont-' + t).classList.toggle('active', t === tab);
+  });
+}
+
+function closeModal() {
+  document.getElementById('doc-modal').style.display = 'none';
+  modalCtx = null;
+  currentDocs = [];
+}
+
+// ═══════════════════════════════════════════════════════
+// CONFIGURE PAGE
+// ═══════════════════════════════════════════════════════
+function setCfgTab(tab) {
+  cfgTab = tab;
+  editingCfgIdx = null;
+  ['C','V'].forEach(t => {
+    document.getElementById('cfg-tab-' + t).classList.toggle('active', t === tab);
+  });
+  renderCfg();
+}
+
+function renderCfg() {
+  const data = cfgTab === 'C' ? CUSTOMERS : VENDORS;
+  const tbody = document.getElementById('cfg-tbody');
+  tbody.innerHTML = '';
+
+  const TRADES = ['domestic','fob','cif','lc','tt'];
+  const TRADE_LABELS = { domestic:'Domestic', fob:'FOB', cif:'CIF', lc:'L/C', tt:'T/T' };
+  const TRADE_COLORS = { domestic:'#1e3a5f', fob:'#78350f', cif:'#312e81', lc:'#7f1d1d', tt:'#134e4a' };
+  const TRADE_TEXT = { domestic:'#93c5fd', fob:'#fbbf24', cif:'#a5b4fc', lc:'#fca5a5', tt:'#6ee7b7' };
+  const INCOS = ['','FOB','CIF','EXW','CFR'];
+  const CURS = ['THB','USD','EUR','JPY','CNY','SGD'];
+
+  data.forEach((p, idx) => {
+    const isEd = editingCfgIdx === idx;
+    const tr = document.createElement('tr');
+    tr.id = 'cfg-row-' + idx;
+
+    if (isEd) {
+      tr.innerHTML = `
+        <td style="text-align:left;color:#64748b;font-family:monospace;font-size:0.75rem;">${p.no}</td>
+        <td style="text-align:left;min-width:150px;"><input type="text" value="${p.name}" id="ce-name-${idx}"></td>
+        <td><input type="number" min="0" max="31" value="${p.billing_day}" id="ce-bd-${idx}" style="width:52px;"></td>
+        <td><input type="number" min="0" max="360" value="${p.term}" id="ce-term-${idx}" style="width:52px;"></td>
+        <td>
+          <select id="ce-trade-${idx}" style="width:85px;">
+            ${TRADES.map(t => `<option value="${t}" ${p.trade===t?'selected':''}>${TRADE_LABELS[t]}</option>`).join('')}
+          </select>
+        </td>
+        <td><input type="number" min="0" value="${p.transit}" id="ce-tr-${idx}" style="width:50px;"></td>
+        <td><input type="number" min="0" max="100" value="${p.down}" id="ce-dn-${idx}" style="width:46px;"></td>
+        <td><input type="number" min="0" value="${p.usance}" id="ce-us-${idx}" style="width:50px;"></td>
+        <td>
+          <select id="ce-eom-${idx}" style="width:55px;">
+            <option value="true" ${p.eom?'selected':''}>✓</option>
+            <option value="false" ${!p.eom?'selected':''}>✕</option>
+          </select>
+        </td>
+        <td>
+          <select id="ce-inco-${idx}" style="width:60px;">
+            ${INCOS.map(ic => `<option value="${ic}" ${p.inco===ic?'selected':''}>${ic||'–'}</option>`).join('')}
+          </select>
+        </td>
+        <td>
+          <select id="ce-cur-${idx}" style="width:60px;">
+            ${CURS.map(c => `<option value="${c}" ${p.cur===c?'selected':''}>${c}</option>`).join('')}
+          </select>
+        </td>
+        <td style="text-align:left;"><input type="text" value="${p.note||''}" id="ce-note-${idx}" placeholder="หมายเหตุ"></td>
+        <td style="white-space:nowrap;text-align:center;">
+          <button onclick="saveCfg(${idx})" style="background:#16a34a;border:none;color:#fff;padding:0.2rem 0.55rem;border-radius:0.3rem;cursor:pointer;font-size:0.78rem;margin-right:0.2rem;">✓</button>
+          <button onclick="cancelCfg()" style="background:#374151;border:none;color:#fff;padding:0.2rem 0.55rem;border-radius:0.3rem;cursor:pointer;font-size:0.78rem;">✕</button>
+        </td>`;
+    } else {
+      const tc = TRADE_COLORS[p.trade] || '#1e3a5f';
+      const tt = TRADE_TEXT[p.trade] || '#93c5fd';
+      tr.innerHTML = `
+        <td style="text-align:left;color:#64748b;font-family:monospace;font-size:0.75rem;">${p.no}</td>
+        <td style="text-align:left;color:#e2e8f0;">${p.name}</td>
+        <td style="color:#94a3b8;">${p.billing_day || '–'}</td>
+        <td style="color:#60a5fa;">Net ${p.term}</td>
+        <td><span style="background:${tc};color:${tt};padding:0.1rem 0.4rem;border-radius:0.2rem;font-size:0.7rem;font-weight:600;">${TRADE_LABELS[p.trade]||p.trade}</span></td>
+        <td style="color:#94a3b8;">${p.transit || '–'}</td>
+        <td style="color:#94a3b8;">${p.down ? p.down+'%' : '–'}</td>
+        <td style="color:#94a3b8;">${p.usance ? p.usance+'d' : '–'}</td>
+        <td style="color:${p.eom?'#4ade80':'#64748b'};">${p.eom ? '✓' : '✕'}</td>
+        <td style="color:#94a3b8;">${p.inco || '–'}</td>
+        <td><span style="background:#1e293b;border:1px solid #334155;padding:0.1rem 0.35rem;border-radius:0.2rem;font-size:0.7rem;">${p.cur}</span></td>
+        <td style="text-align:left;color:#475569;font-style:italic;">${p.note || '–'}</td>
+        <td style="text-align:center;">
+          <button onclick="editCfg(${idx})" style="background:#1d4ed8;border:none;color:#fff;padding:0.2rem 0.55rem;border-radius:0.3rem;cursor:pointer;font-size:0.78rem;">✏️</button>
+        </td>`;
+    }
+    tbody.appendChild(tr);
+  });
+}
+
+function editCfg(idx) {
+  editingCfgIdx = idx;
+  renderCfg();
+  setTimeout(() => { const el = document.getElementById('ce-name-' + idx); if (el) el.focus(); }, 30);
+}
+
+function cancelCfg() { editingCfgIdx = null; renderCfg(); }
+
+function saveCfg(idx) {
+  const data = cfgTab === 'C' ? CUSTOMERS : VENDORS;
+  const p = data[idx];
+  p.name    = document.getElementById('ce-name-'+idx)?.value || p.name;
+  p.billing_day = parseInt(document.getElementById('ce-bd-'+idx)?.value)||0;
+  p.term    = parseInt(document.getElementById('ce-term-'+idx)?.value)||30;
+  p.trade   = document.getElementById('ce-trade-'+idx)?.value || p.trade;
+  p.transit = parseInt(document.getElementById('ce-tr-'+idx)?.value)||0;
+  p.down    = parseInt(document.getElementById('ce-dn-'+idx)?.value)||0;
+  p.usance  = parseInt(document.getElementById('ce-us-'+idx)?.value)||0;
+  p.eom     = document.getElementById('ce-eom-'+idx)?.value === 'true';
+  p.inco    = document.getElementById('ce-inco-'+idx)?.value || '';
+  p.cur     = document.getElementById('ce-cur-'+idx)?.value || 'THB';
+  p.note    = document.getElementById('ce-note-'+idx)?.value || '';
+  editingCfgIdx = null;
+  renderCfg();
+  const row = document.getElementById('cfg-row-' + idx);
+  if (row) { row.classList.add('flash-green'); setTimeout(()=>row.classList.remove('flash-green'), 1000); }
+  showToast('บันทึกเงื่อนไขการชำระเงินเรียบร้อย ✓');
+}
+
+// ═══════════════════════════════════════════════════════
+// EXPORT CSV
+// ═══════════════════════════════════════════════════════
+function exportCSV() {
+  if (!window._overrides.length) { showToast('ยังไม่มีข้อมูลการปรับ', true); return; }
+  const hdrs = ['docNo','groupCode','partnerNo','partnerName','mLabel','type','newDate','newAmt','reason','savedAt'];
+  const rows = window._overrides.map(o => hdrs.map(h => JSON.stringify(o[h]??'')).join(','));
+  const csv  = [hdrs.join(','), ...rows].join('\n');
+  const blob = new Blob(['﻿'+csv], {type:'text/csv;charset=utf-8'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url; a.download = 'cashflow_overrides.csv'; a.click();
+  URL.revokeObjectURL(url);
+  showToast('ส่งออก CSV เรียบร้อย ✓');
+}
+
+// ═══════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════
+function showToast(msg, isErr = false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = isErr ? 'err' : '';
+  t.style.display = 'block';
+  clearTimeout(t._tid);
+  t._tid = setTimeout(() => { t.style.display = 'none'; }, 3000);
+}
+
+// ═══════════════════════════════════════════════════════
+// KEYBOARD
+// ═══════════════════════════════════════════════════════
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+(function init() {
+  const hash = window.location.hash.replace('#','');
+  const valid = ['dashboard','cashflow','gl-forecast','gl-actual','configure'];
+  if (valid.includes(hash)) {
+    navigate(hash);
+  } else {
+    // Small delay ensures canvas has correct dimensions after Tailwind CSS applies
+    setTimeout(renderDashboard, 50);
+  }
+})();
+</script>
+</body>
+</html>

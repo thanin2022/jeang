@@ -1,0 +1,14 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "cashflow-postgres",
+      "Group": "Servers",
+      "Host": "postgres",
+      "Port": 5432,
+      "MaintenanceDB": "cashflowdev",
+      "Username": "cashflow_admin",
+      "SSLMode": "prefer",
+      "PassFile": "/pgpass"
+    }
+  }
+}
